@@ -1,0 +1,40 @@
+{
+    "name": "riga-ws",
+    "version": "0.0.0",
+    "private": true,
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "type": "module",
+    "scripts": {
+        "build": "turbo build",
+        "dev": "turbo dev",
+        "clean": "turbo clean",
+        "lint": "oxlint",
+        "lint:fix": "oxlint --fix",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
+        "test": "turbo test",
+        "check-types": "turbo check-types",
+        "changeset": "changeset",
+        "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund && oxfmt --write packages/landpack/package.json packages/landpack/CHANGELOG.md",
+        "publish-packages": "npm run build && changeset publish",
+        "prepare": "[ -n \"$CI\" ] || lefthook install",
+        "preview": "turbo preview",
+        "analyze": "turbo analyze",
+        "test:package": "node --test scripts/package.test.mjs"
+    },
+    "devDependencies": {
+        "@changesets/cli": "^3.2.0",
+        "lefthook": "^2.3.3",
+        "oxfmt": "^0.83.0",
+        "oxlint": "^1.98.0",
+        "turbo": "^2.11.14",
+        "typescript": "^7.0.2"
+    },
+    "engines": {
+        "node": ">=24"
+    },
+    "packageManager": "npm@11.19.1"
+}

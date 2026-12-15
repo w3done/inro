@@ -1,0 +1,21 @@
+{
+  "name": "Riga on Foot — An Old Town Walk",
+  "short_name": "Riga on Foot",
+  "lang": "en",
+  "background_color": "#fff",
+  "theme_color": "#71caee",
+  "start_url": "/?offline",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/base/192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/base/512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

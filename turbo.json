@@ -1,0 +1,39 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "globalDependencies": ["**/.env.*local"],
+    "tasks": {
+        "build": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/tsconfig.json"],
+            "outputs": ["dist/**", "build/**"]
+        },
+        "check-types": {
+            "dependsOn": ["^build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
+        },
+        "test": {
+            "dependsOn": ["build"]
+        },
+        "dev": {
+            "dependsOn": ["^build"],
+            "cache": false,
+            "persistent": true
+        },
+        "test:watch": {
+            "cache": false,
+            "persistent": true
+        },
+        "clean": {
+            "cache": false
+        },
+        "preview": {
+            "dependsOn": ["build"],
+            "cache": false,
+            "persistent": true
+        },
+        "analyze": {
+            "dependsOn": ["build"],
+            "cache": false
+        }
+    }
+}

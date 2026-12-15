@@ -1,0 +1,34 @@
+mixin stop(id, name, address)
+  li(id=id)
+    article
+      h3= name
+      p.address(lang="lv")= address
+      block
+      label
+        input(type="checkbox" name="visited" value=id)
+        | Visited#[span.visually-hidden : #{name}]
+
+section#route(aria-labelledby="route-title")
+  .route-summary
+    h2#route-title Route
+    output#progress(aria-live="polite")
+  ol(role="list")
+    +stop("square", "Town Hall Square", "Rātslaukums")
+      p Stand beside the statue of Roland and face the House of the Blackheads. Look above the clock for a golden sailing ship. The unmarried merchants who met here chose a ship as a reminder of how trade brought wealth to Riga.
+      p Pass the house on the left and head for the tall spire topped with a rooster.
+    +stop("peter", "St. Peter’s Church", "Reformācijas laukums 1")
+      p A weather vane takes the place of a cross on the spire. When sailing ships came into port, people on shore watched these roosters to see which way the wind was blowing. Behind the church, look for the four Town Musicians of Bremen, a gift from Riga’s sister city.
+      p Walk through the arch opposite the musicians into the Convent Yard. Leave the courtyard on Kalēju Street and turn left towards Livu Square.
+    +stop("livu", "Livu Square", "Līvu laukums")
+      p Look down at the paving stones. The wave pattern traces the course of the Rīdzene River, which once flowed through this square. Craftspeople built their homes along its banks.
+      p Follow Zirgu Street to Cathedral Square and turn towards the red-brick cathedral.
+    +stop("dome", "Riga Cathedral", "Doma laukums")
+      p Approach the cathedral entrance from the square. Notice the steps leading down into the church. Over eight centuries, the streets around it have risen well above the original ground level.
+      p Take Pils Street out of the square, then turn right onto Mazā Pils Street. Look for three houses standing shoulder to shoulder.
+    +stop("brothers", "The Three Brothers", "Mazā Pils iela 17, 19, 21")
+      p Find the white house with the stepped gable. Stone benches flank the door, where the owners could chat with neighbours without inviting them into the only living room. They used the upper floors for storage.
+      p Walk past St. James’s Cathedral to the Swedish Gate. Go through the arch and turn right along the wall towards the Powder Tower. The park begins across the boulevard.
+    +stop("park", "Bastion Hill", "Bastejkalns")
+      img.park(src="./images/park.png" sizes="auto, (min-width: 1440px) 736px, (min-width: 800px) 52vw, calc(90vw - 3rem)" alt="An arched footbridge over the city canal at Bastion Hill")
+      p Follow the path down to the footbridge. The water below was once the city moat. When the fortifications came down in the 19th century, workers used earth from the old bastion to build the hill and laid out a park on its slopes.
+      p From here you can see where the Old Town ends. Towers crowd one bank of the canal, while broad boulevards stretch out on the other.

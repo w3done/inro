@@ -1,0 +1,29 @@
+a {
+    color: var(--teal);
+    text-underline-offset: 0.22em;
+}
+a:hover {
+    text-decoration-color: var(--terra);
+}
+nav a,
+.brand {
+    text-decoration: none;
+    color: inherit;
+}
+nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--terra);
+}
+.external {
+    display: inline-block;
+    margin-top: 1rem;
+}
+.external::after {
+    content: "";
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: 0.4em;
+    background: currentColor;
+    mask: url("../icons/external-link.svg") center / contain no-repeat;
+}

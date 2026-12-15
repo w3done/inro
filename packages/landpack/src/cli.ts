@@ -1,0 +1,51 @@
+import { Command } from "commander";
+import { createRequire } from "node:module";
+import prompts from "prompts";
+
+import { actions } from "./actions/index.js";
+
+export const cli: Command = new Command();
+
+cli.name("landpack")
+    .version(createRequire(import.meta.url)("../package.json").version)
+    .description("Zero-config static landing page compiler");
+
+// Register each action as a named subcommand
+for (const action of actions) {
+    const command = cli.command(action.name).description(action.description);
+    if (action.name === "build" || action.name === "dev")
+        command.option("--flat", "Emit linked pages as name.html instead of name/index.html");
+    if (action.name === "build")
+        command
+            .option("--offline", "Precache the built site with a service worker")
+            .option("--no-cache", "Bypass the responsive image cache")
+            .option("--fast", "Skip browser analysis")
+            .option("--subset-fonts", "Subset local WOFF2 fonts with pyftsubset")
+            .option("--compress", "Write gzip and Brotli sidecars (default)")
+            .option("--no-compress", "Skip compression sidecars");
+    if (action.name === "analyze")
+        command
+            .option("--lighthouse", "Audit mobile and desktop with the Lighthouse CLI")
+            .option("--budget", "Fail if any Lighthouse category scores below 95");
+    command.action(action.run);
+}
+
+// Default: interactive action picker
+cli.action(async () => {
+    if (!process.stdin.isTTY) return cli.help();
+    const { selected } = await prompts({
+        type: "autocomplete",
+        name: "selected",
+        message: "Pick an action",
+        choices: actions.map((a) => ({
+            title: a.name,
+            description: a.description,
+            value: a.name,
+        })),
+    });
+
+    if (!selected) return;
+
+    const action = actions.find((a) => a.name === selected);
+    if (action) await action.run();
+});

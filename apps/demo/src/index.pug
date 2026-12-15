@@ -1,0 +1,45 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    title Riga on Foot — An Old Town Walk
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    meta(name="description" content="Explore Old Riga on a 90-minute walk with six stops, from Town Hall Square to the footbridge at Bastion Hill.")
+    link(rel="icon" href="/favicon.ico")
+    link(rel="icon" href="/favicon.svg" type="image/svg+xml")
+    link(rel="apple-touch-icon" href="/apple.png")
+    link(rel="manifest" href="/manifest.webmanifest")
+    meta(name="theme-color" content="#71caee")
+    meta(name="apple-mobile-web-app-title" content="Riga")
+    link(rel="canonical" href="/")
+    link(rel="stylesheet" href="./index.css")
+    script(src="./index.js" type="module")
+  body#top
+    header.masthead
+      a.brand(href="#top")
+        svg(viewBox="0 0 42 36" width="42" height="36" aria-hidden="true" fill="currentColor")
+          path(d="M1 30V19l6-9 6 9v11h2V16l3-4 3-12 3 12 3 4v14h2V20l6-7 6 7v10H1ZM1 33h40v3H1Z")
+        | Riga
+      nav(aria-label="On this page")
+        a(href="#route") Route
+        a(href="#tips") Before you go
+    main
+      .intro
+        div
+          p.kicker Old Riga #[span /] 6 stops
+          h1 Riga on Foot#[span .]
+        p.lead Walk from Town Hall Square to Bastion Hill through courtyards, past church spires and along the old city wall.
+      img.poster(src="./images/riga.png" sizes="(min-width: 1440px) 1296px, 90vw" alt="The spires of Old Riga above the Daugava River")
+      .facts
+        span 2 km #[b ·] 1 hr 30 min
+        a(href="#route") Start the walk #[span(aria-hidden="true") ↓]
+      include route.pug
+      section#tips
+        h2 Before you go
+        div
+          p Wear flat shoes for the cobbled streets of the Old Town. The path down to the canal can be especially slippery after rain.
+          a.external(href="https://www.openstreetmap.org/?mlat=56.9472&mlon=24.1068#map=18/56.9472/24.1068") See the starting point on the map
+          p#offline(hidden role="status") This walk is available offline
+    footer
+      strong Riga
+      a(href="#top") Back to top ↑

@@ -1,0 +1,4 @@
+/** @param {MouseEvent} e */
+export default function (e) {
+    return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}

@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+
+# Local env files
+.env.local
+.env.*.local
+
+# Testing
+coverage
+
+# Turbo
+.turbo
+
+# Build outputs
+dist
+build
+out
+
+# Debug
+*.log
+
+# Misc
+.DS_Store
+*.pem
+
+.cache/
+.parcel-cache/
+.env
+.landpack-*/

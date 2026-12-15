@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Riga Gallery</title>
+        <link rel="stylesheet" href="gallery.css" />
+        <link rel="stylesheet" href="https://cdn.example.invalid/theme.css" />
+        <script defer src="https://cdn.example.invalid/stats.js?site=gallery"></script>
+        <script type="module" src="gallery.js"></script>
+    </head>
+    <body>
+        <main>
+            <picture>
+                <source
+                    media="(max-width: 600px)"
+                    srcset="portrait.png 1x, portrait-large.png 2x"
+                />
+                <img
+                    src="river.png"
+                    srcset="river.png 800w, panorama.png 1600w"
+                    sizes="50vw"
+                    alt="Daugava"
+                />
+            </picture>
+            <section>
+                <h1>Riga by the Water</h1>
+                <button type="button" aria-pressed="false">Show full title</button>
+            </section>
+        </main>
+    </body>
+</html>

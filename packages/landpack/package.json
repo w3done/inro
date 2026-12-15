@@ -1,0 +1,59 @@
+{
+    "name": "@webdone/landpack",
+    "version": "1.0.0",
+    "description": "Zero-config static landing page compiler",
+    "bugs": {
+        "url": "https://github.com/w3done/landpack/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/w3done/landpack.git",
+        "directory": "packages/landpack"
+    },
+    "bin": {
+        "landpack": "bin/landpack.js"
+    },
+    "files": [
+        "bin",
+        "dist"
+    ],
+    "type": "module",
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
+        "dev": "tsup --watch",
+        "check-types": "tsc --noEmit",
+        "test": "node --test test/*.test.mjs",
+        "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+        "prepack": "npm run build"
+    },
+    "dependencies": {
+        "cheerio": "^1.2.0",
+        "chokidar": "^6.0.1",
+        "commander": "^15.1.0",
+        "esbuild": "^0.28.2",
+        "html-minifier-terser": "^7.2.0",
+        "lightningcss": "^1.33.0",
+        "playwright": "^1.66.0",
+        "postcss": "^8.5.35",
+        "prompts": "^2.4.2",
+        "pug": "^3.0.4",
+        "sharp": "^0.35.6",
+        "sirv": "^3.0.2",
+        "svgo": "^4.1.0"
+    },
+    "devDependencies": {
+        "@types/html-minifier-terser": "^7.0.2",
+        "@types/node": "^24",
+        "@types/prompts": "^2.4.9",
+        "@types/pug": "^2.0.10",
+        "tsup": "^9.0.0",
+        "typescript": "^7.0.2"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}
