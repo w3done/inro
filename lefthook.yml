@@ -3,9 +3,9 @@ pre-commit:
     commands:
         code:
             glob: "*.{js,ts,cjs,mjs,jsx,tsx}"
-            run: npx --no-install oxlint --fix {staged_files} && npx --no-install oxfmt --write {staged_files}
+            run: npx --no-install oxlint --fix {staged_files} && npx --no-install oxfmt --write --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
         styles-config:
             glob: "*.{json,jsonc,css,scss}"
-            run: npx --no-install oxfmt --write {staged_files}
+            run: npx --no-install oxfmt --write --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
