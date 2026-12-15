@@ -1,27 +1,71 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { importPeer, resolvePeer } from "./peer.js";
 
-const run = promisify(execFile);
 const categories = ["performance", "accessibility", "best-practices", "seo"];
 const minimum = 95;
 
+// Minimal shapes of the optional peer, so builds and type checks don't need it installed.
+type Report = {
+    runtimeError?: { message?: string };
+    categories?: Record<string, { score?: unknown } | undefined>;
+};
+type Run = (url: string, flags: object, config?: object) => Promise<{ lhr?: Report } | undefined>;
+type Chrome = { port: number; kill(): unknown };
+type Modules = {
+    run: Run;
+    desktop: object;
+    launch(options: { chromeFlags: string[] }): Promise<Chrome>;
+};
+
+let modules: Promise<Modules> | undefined;
+
+async function load(): Promise<Modules> {
+    const entry = resolvePeer("lighthouse");
+    if (!entry) {
+        throw new Error(
+            "Lighthouse is not installed. Run `npm install -D lighthouse` in your project; Chrome is also required.",
+        );
+    }
+    // chrome-launcher is a Lighthouse dependency, so resolve it from there.
+    const launcher = resolvePeer("chrome-launcher", entry)!;
+    const [lighthouse, chrome] = await Promise.all([
+        importPeer<{ default: Run; desktopConfig: object }>(entry),
+        importPeer<Pick<Modules, "launch">>(launcher),
+    ]);
+    return { run: lighthouse.default, desktop: lighthouse.desktopConfig, launch: chrome.launch };
+}
+
+/** Load Lighthouse once; fails with installation guidance when the peer is missing. */
+export function prepareLighthouse(): Promise<Modules> {
+    modules ??= load();
+    return modules;
+}
+
 async function audit(url: string, device: string) {
-    const args = [
-        url,
-        "--quiet",
-        "--no-enable-error-reporting",
-        "--chrome-flags=--headless",
-        "--output=json",
-        "--output-path=stdout",
-        `--only-categories=${categories.join(",")}`,
-        device === "desktop" ? "--preset=desktop" : "--form-factor=mobile",
-    ];
+    const { run, desktop, launch } = await prepareLighthouse();
+    let chrome: Chrome;
     try {
-        const { stdout } = await run("lighthouse", args, {
-            timeout: 120_000,
-            maxBuffer: 32 * 1024 * 1024,
-        });
-        const report = JSON.parse(stdout);
+        chrome = await launch({ chromeFlags: ["--headless"] });
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ERR_LAUNCHER_NOT_INSTALLED"
+        ) {
+            throw new Error(
+                "Chrome not found for Lighthouse. Install Google Chrome or set CHROME_PATH.",
+                { cause: error },
+            );
+        }
+        throw error;
+    }
+    try {
+        const flags = {
+            port: chrome.port,
+            output: "json",
+            logLevel: "error",
+            onlyCategories: categories,
+        };
+        const report = (await run(url, flags, device === "desktop" ? desktop : undefined))?.lhr;
         if (report?.runtimeError) throw new Error(report.runtimeError.message ?? "Audit failed");
         return categories.map((category) => {
             const score = report?.categories?.[category]?.score;
@@ -31,13 +75,10 @@ async function audit(url: string, device: string) {
             return { category, score };
         });
     } catch (error) {
-        if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-            throw new Error(
-                "Lighthouse not found on PATH. Install it with `npm install -g lighthouse` and ensure Chrome is installed.",
-            );
-        }
         const detail = error instanceof Error ? error.message : String(error);
         throw new Error(`Lighthouse ${device} failed: ${detail}`, { cause: error });
+    } finally {
+        await chrome.kill();
     }
 }
 

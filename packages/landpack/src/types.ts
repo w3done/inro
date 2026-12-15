@@ -10,5 +10,6 @@ export interface Action {
         subsetFonts?: boolean;
         lighthouse?: boolean;
         budget?: boolean;
+        sizeBudget?: boolean;
     }) => Promise<void>;
 }

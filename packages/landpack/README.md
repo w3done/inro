@@ -8,12 +8,13 @@ The result is a static site, not a server application or necessarily a single fi
 
 ## Requirements
 
-| Need                             | Required?                                | Install                                             |
-| -------------------------------- | ---------------------------------------- | --------------------------------------------------- |
-| Node.js 24 or newer              | Yes                                      | —                                                   |
-| Chromium for layout measurements | No; builds fall back to default widths   | `npx playwright install chromium --only-shell`      |
-| Lighthouse and Chrome for audits | Only for `analyze --lighthouse/--budget` | `npm install -D lighthouse`                         |
-| `pyftsubset` for font subsetting | Only for `build --subset-fonts`          | `python -m pip install 'fonttools[woff]'` in a venv |
+| Need                             | Required?                                                         | Install                                                       |
+| -------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| Node.js 24 or newer              | Yes                                                               | —                                                             |
+| Chromium for layout measurements | No; builds fall back to default widths                            | `npx playwright install chromium --only-shell`                |
+| Lighthouse and Chrome for audits | Only for `analyze --lighthouse/--budget`                          | `npm install -D lighthouse` (optional peer)                   |
+| size-limit for file budgets      | Only for `analyze --size-budget`; adds a gzip column when present | `npm install -D size-limit @size-limit/file` (optional peers) |
+| `pyftsubset` for font subsetting | Only for `build --subset-fonts`                                   | `python -m pip install 'fonttools[woff]'` in a venv           |
 
 Only build projects you trust: Pug templates can execute code on your machine.
 
@@ -203,22 +204,34 @@ Options can be combined. For example, `npx landpack build --offline --no-compres
 
 ### Analyze options
 
-| Flag           | Effect                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `--lighthouse` | Run Lighthouse on mobile and desktop against a temporary local preview. Print category scores in the terminal. |
-| `--budget`     | Run both audits and fail if any score is below 95 for performance, accessibility, best practices or SEO.       |
+| Flag            | Effect                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--lighthouse`  | Run Lighthouse on mobile and desktop against a temporary local preview. Print category scores in the terminal.            |
+| `--budget`      | Run both audits and fail if any score is below 95 for performance, accessibility, best practices or SEO.                  |
+| `--size-budget` | Measure files with size-limit and fail if any check in the size-limit config exceeds its `limit`. Doesn't need a browser. |
 
-Lighthouse is optional and needs Chrome. Install it locally with `npm install -D lighthouse`, then run `npx landpack analyze --lighthouse`. No separate preview process is needed. Unlike static build measurements, Lighthouse **runs page scripts and may contact external services**. Use trusted pages only. See [running audits and diagnosing failures](https://github.com/w3done/landpack/blob/master/docs/deployment.md#performance-checks) for a one-off command without a local install.
+Lighthouse is an optional peer dependency and needs Chrome. Install it in your project with `npm install -D lighthouse`, then run `npx landpack analyze --lighthouse`. A global Lighthouse CLI isn't used. Without the package, `analyze` stops before auditing and prints the install command. Set `CHROME_PATH` if Chrome isn't found. No separate preview process is needed. Unlike static build measurements, Lighthouse **runs page scripts and may contact external services**. Use trusted pages only. See [running audits and diagnosing failures](https://github.com/w3done/landpack/blob/master/docs/deployment.md#performance-checks).
+
+File budgets use [size-limit](https://github.com/ai/size-limit) as optional peers: `npm install -D size-limit @size-limit/file`. Configure checks in `.size-limit.json` or the `size-limit` field of `package.json`, with paths relative to the project. Fingerprinted names need globs:
+
+```json
+[
+    { "name": "Scripts", "path": "dist/assets/*.js", "limit": "20 kB" },
+    { "name": "Home page", "path": ["dist/index.html", "dist/assets/*.css"], "limit": "30 kB" }
+]
+```
+
+Sizes are Brotli by default; set `"gzip": true` or `"brotli": false` per check. A check whose paths match no files fails. JavaScript configs and time limits aren't supported. Without the packages, `--size-budget` stops before measuring and prints the install command. When the packages are installed, the size table also gets a `gzip` column.
 
 ### Use in CI
 
-A minimal job installs dependencies and a browser, builds, then enforces the audit budget. It assumes `lighthouse` is a dev dependency and Chrome is on the runner:
+A minimal job installs dependencies and a browser, builds, then enforces the audit budget. It assumes `lighthouse`, `size-limit` and `@size-limit/file` are dev dependencies, a size-limit config exists and Chrome is on the runner (GitHub's `ubuntu-latest` includes it):
 
 ```sh
 npm ci
 npx playwright install chromium --only-shell
 npx landpack build
-npx landpack analyze --budget
+npx landpack analyze --budget --size-budget
 ```
 
 Skip the Playwright step (or pass `--fast`) when layout measurements aren't needed; the build still succeeds without a browser.

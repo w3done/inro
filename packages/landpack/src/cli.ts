@@ -25,8 +25,15 @@ for (const action of actions) {
             .option("--no-compress", "Skip compression sidecars");
     if (action.name === "analyze")
         command
-            .option("--lighthouse", "Audit mobile and desktop with the Lighthouse CLI")
-            .option("--budget", "Fail if any Lighthouse category scores below 95");
+            .option(
+                "--lighthouse",
+                "Audit mobile and desktop with Lighthouse (optional peer dependency)",
+            )
+            .option("--budget", "Fail if any Lighthouse category scores below 95")
+            .option(
+                "--size-budget",
+                "Fail if files exceed the size-limit config (optional peer dependency)",
+            );
     command.action(action.run);
 }
 
