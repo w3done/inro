@@ -1,7 +1,6 @@
 import { load } from "cheerio";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -55,7 +54,8 @@ test("CLI compiles plain HTML, TS and CSS dependencies and compresses the final 
     const js = await read(script);
     assert.match(js.toString(), /Riga/);
     assert.doesNotMatch(js.toString(), /unreferenced/);
-    assert.ok(script.includes(createHash("sha256").update(js).digest("hex").slice(0, 12)));
+    // Module scripts are named by esbuild's content hash so chunks can import each other.
+    assert.match(script, /^assets\/entry\.[A-Z2-7]{8}\.js$/);
     assert.equal(existsSync(join(root, "dist/service.js")), false);
     assert.deepEqual(brotliDecompressSync(await read("index.html.br")), html);
     assert.deepEqual(gunzipSync(await read("index.html.gz")), html);

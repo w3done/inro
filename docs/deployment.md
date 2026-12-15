@@ -23,6 +23,8 @@ The preview server is a local reference, not a production server. Set equivalent
 | Fingerprinted files such as `assets/walk.012345abcdef.js` | `Cache-Control: public, max-age=31536000, immutable`                                           |
 | Negotiated compressed responses                           | Correct original `Content-Type`, `Content-Encoding: br` or `gzip`, and `Vary: Accept-Encoding` |
 
+On Netlify or Cloudflare Pages, `npx landpack build --headers` writes a `_headers` file with the fingerprinted-file rule. It assumes the site is served from the domain root. Configure other hosts yourself.
+
 A `.br` file next to `index.html` does not enable compression on its own. Serve it for requests to the original URL when the client accepts Brotli. Keep uncompressed originals for other clients. If your host handles compression dynamically, `--no-compress` avoids redundant uploads.
 
 With the preview running, compare these responses in another terminal. Repeat against your deployed URL:
@@ -32,7 +34,7 @@ curl -sSI -H 'Accept-Encoding: br' http://127.0.0.1:4173/index.html
 curl -sSI -H 'Accept-Encoding: identity' http://127.0.0.1:4173/index.html
 ```
 
-If you use a strict Content Security Policy, test it with the built page. Inlined styles and the deferred stylesheet's inline load handler may be blocked. Development live reload also injects a script into served HTML. Inspect browser console errors rather than relaxing policies globally.
+If you use a strict Content Security Policy, test it with the built page. Inlined styles and the deferred stylesheet's inline load handler may be blocked. A header-based policy also needs `'inline-speculation-rules'` in `script-src` for the generated prefetch rules; a CSP `<meta>` makes Landpack omit them. Development live reload also injects a script into served HTML. Inspect browser console errors rather than relaxing policies globally.
 
 ## Offline behavior
 

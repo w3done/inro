@@ -46,6 +46,31 @@ async function readAsset(path: string): Promise<{ bytes: Buffer; dimensions?: Di
     return { bytes: optimized.length < original.length ? optimized : original, dimensions };
 }
 
+export interface ImageOptions {
+    cacheDir?: string;
+    stats?: { hits: number; misses: number };
+}
+
+/** AVIF and WebP copies of a CSS image at its own width, keeping only smaller files. */
+export async function modernFormats(
+    file: string,
+    emit: (name: string, bytes: Buffer) => Promise<string>,
+    { cacheDir, stats }: ImageOptions = {},
+): Promise<{ type: string; urls: Partial<Record<"avif" | "webp", string>> } | undefined> {
+    const { bytes, dimensions } = await readAsset(file);
+    if (!dimensions?.responsive) return;
+    const encode = imageEncoder(await readFile(file), cacheDir, stats);
+    const stem = basename(file, extname(file));
+    const urls: Partial<Record<"avif" | "webp", string>> = {};
+    for (const format of ["avif", "webp"] as const) {
+        const variant = await encode(dimensions.width, format);
+        if (variant.length < bytes.length)
+            urls[format] = await emit(`${stem}-${dimensions.width}.${format}`, variant);
+    }
+    if (!urls.avif && !urls.webp) return;
+    return { type: /\.png$/i.test(file) ? "image/png" : "image/jpeg", urls };
+}
+
 function checkInside(root: string, file: string) {
     const path = relative(root, file);
     if (isAbsolute(path) || path === ".." || path.startsWith(`..${sep}`)) {

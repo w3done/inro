@@ -31,7 +31,10 @@ export async function serve(
                       ? "gzip"
                       : "identity";
             res.setHeader("Vary", "Accept-Encoding");
-            const hashed = /^\/assets\/[\w-]+\.[a-f0-9]{12}\.\w+(?:\?|$)/.test(req.url ?? "");
+            // Landpack hashes are 12 hex digits; esbuild names module chunks with 8 base32 ones.
+            const hashed = /^\/assets\/[\w.-]+\.(?:[a-f0-9]{12}|[A-Z2-7]{8})\.\w+(?:\?|$)/.test(
+                req.url ?? "",
+            );
             res.setHeader(
                 "Cache-Control",
                 hashed ? "public, max-age=31536000, immutable" : "no-cache",

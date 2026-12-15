@@ -189,14 +189,16 @@ Use `npx landpack` for the interactive picker, or specify a command in scripts a
 
 ### Build options
 
-| Flag                           | Default  | Effect                                                                                                          |
-| ------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `--flat`                       | Off      | Emit linked pages as `name.html` instead of `name/index.html`. Also available on `dev`.                         |
-| `--fast`                       | Off      | Skip browser measurements. Still minifies, encodes images and compresses output.                                |
-| `--offline`                    | Off      | Generate `service.js` and register it after page load. Requires HTTPS or localhost.                             |
-| `--subset-fonts`               | Off      | Use `pyftsubset` to trim local WOFF2 fonts referenced by linked CSS. Check licensing and dynamic content first. |
-| `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                        |
-| `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                            |
+| Flag                           | Default  | Effect                                                                                                           |
+| ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--flat`                       | Off      | Emit linked pages as `name.html` instead of `name/index.html`. Also available on `dev`.                          |
+| `--fast`                       | Off      | Skip browser measurements. Still minifies, encodes images and compresses output.                                 |
+| `--offline`                    | Off      | Generate `service.js` and register it after page load. Requires HTTPS or localhost.                              |
+| `--subset-fonts`               | Off      | Use `pyftsubset` to trim local WOFF2 fonts referenced by linked CSS. Check licensing and dynamic content first.  |
+| `--font-fallbacks`             | Off      | Add metric-adjusted local fallback faces for local web fonts to reduce layout shift while they load.             |
+| `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages. Assumes a root deploy. |
+| `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                         |
+| `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                             |
 
 Options can be combined. For example, `npx landpack build --offline --no-compress` suits an offline-capable site behind a CDN that compresses responses itself. Removing `--offline` later does not unregister a worker already installed on visitors' devices; see [offline behavior](https://github.com/w3done/landpack/blob/master/docs/deployment.md#offline-behavior).
 
@@ -238,7 +240,9 @@ Skip the Playwright step (or pass `--fast`) when layout measurements aren't need
 
 ## What happens during a build
 
-**Scripts and styles.** esbuild bundles local scripts for modern browsers. It transpiles TypeScript but does not type-check your application; run `tsc --noEmit` separately if you need that. `process.env.NODE_ENV` is replaced with `"development"` or `"production"`. Lightning CSS bundles linked stylesheets and rewrites asset references. Eligible small styles share an 8 KiB inline budget. Landpack minifies the HTML and gives emitted assets content-based filenames.
+[Everything Landpack optimizes](https://github.com/w3done/landpack/blob/master/docs/optimizations.md) lists each change with examples and background reading. In short:
+
+**Scripts and styles.** esbuild bundles local scripts for modern browsers. Module scripts from all pages share chunks and get `modulepreload` hints; author inline scripts and styles are minified unless the page has a CSP `<meta>`. It transpiles TypeScript but does not type-check your application; run `tsc --noEmit` separately if you need that. `process.env.NODE_ENV` is replaced with `"development"` or `"production"`. Lightning CSS bundles linked stylesheets and rewrites asset references. Eligible small styles share an 8 KiB inline budget. Local JPEG and PNG backgrounds get AVIF and WebP `image-set()` candidates. `@font-face` rules without `font-display` produce a warning. Landpack minifies the HTML and gives emitted assets content-based filenames.
 
 **Images.** For a local, non-animated JPEG or PNG in an ordinary `img`, Landpack can add dimensions and generate AVIF and WebP sources with a fallback. It preserves authored `picture` and `srcset` choices. Give the browser an accurate `sizes` hint when the image doesn't fill the viewport:
 
@@ -252,9 +256,11 @@ Skip the Playwright step (or pass `--fast`) when layout measurements aren't need
 
 Here the image should actually occupy 480 CSS pixels on wide screens and 90% of the viewport on smaller ones. `sizes` describes the layout; it doesn't set the rendered width. Landpack never enlarges a source to invent detail. If the build warns that the source is too small, supply a larger original or reduce its displayed width.
 
-**Browser measurements.** With Chromium available, Landpack samples mobile and desktop layouts without running page scripts or loading third-party requests. It uses those measurements to choose image widths, prioritize a likely Largest Contentful Paint (LCP) image, defer offscreen images and sometimes preload a font. For a single eligible large stylesheet, it may inline observed rules while keeping the full sheet for later interactions. CSS coverage is not an exact measurement of what's above the fold.
+**Browser measurements.** With Chromium available, Landpack samples mobile and desktop layouts without running page scripts or loading third-party requests. It uses those measurements to choose image widths, prioritize a likely Largest Contentful Paint (LCP) image or preload a CSS background LCP, defer offscreen images, iframes and sized videos, deprioritize hidden images and sometimes preload a font. For a single eligible large stylesheet, it may inline observed rules while keeping the full sheet for later interactions. CSS coverage is not an exact measurement of what's above the fold.
 
 Install a known browser with `npx playwright install chromium --only-shell`. Without one, the compiler still builds using fallback image widths. Check layouts that change after JavaScript runs in a real browser.
+
+**Pages and origins.** Linked pages get speculation rules that prefetch them on hover. Up to three `preconnect` hints open connections to render-blocking third-party origins. Neither needs a browser.
 
 **Repeat builds.** The summary separates reused and newly encoded image variants. The cache in `.cache/landpack/` depends on image bytes, encoder versions and settings. It's disposable, not part of the deployed site. The reported HTML size is not the whole page's network transfer.
 
@@ -273,16 +279,18 @@ console.log(`Upload the contents of ${output}`);
 
 `build(options?: BuildOptions): Promise<string>` resolves to the absolute output directory and rejects on build errors.
 
-| Option        | Default           | CLI equivalent   |
-| ------------- | ----------------- | ---------------- |
-| `root`        | Current directory | Run in that dir  |
-| `cache`       | `true`            | `--no-cache`     |
-| `compress`    | `true`            | `--no-compress`  |
-| `fast`        | `false`           | `--fast`         |
-| `flat`        | `false`           | `--flat`         |
-| `offline`     | `false`           | `--offline`      |
-| `subsetFonts` | `false`           | `--subset-fonts` |
-| `dev`         | `false`           | —                |
+| Option          | Default           | CLI equivalent     |
+| --------------- | ----------------- | ------------------ |
+| `root`          | Current directory | Run in that dir    |
+| `cache`         | `true`            | `--no-cache`       |
+| `compress`      | `true`            | `--no-compress`    |
+| `fast`          | `false`           | `--fast`           |
+| `flat`          | `false`           | `--flat`           |
+| `offline`       | `false`           | `--offline`        |
+| `subsetFonts`   | `false`           | `--subset-fonts`   |
+| `fontFallbacks` | `false`           | `--font-fallbacks` |
+| `headers`       | `false`           | `--headers`        |
+| `dev`           | `false`           | —                  |
 
 `dev: true` performs one development build; it does not start a watcher or server.
 

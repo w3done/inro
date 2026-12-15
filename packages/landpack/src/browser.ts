@@ -90,24 +90,43 @@ async function measure(
             await new Promise((resolve) => setTimeout(resolve, 100));
             entries.push(...observer.takeRecords());
             observer.disconnect();
-            const lcp = (entries.at(-1) as { element?: Element } | undefined)?.element;
+            const last = entries.at(-1) as { element?: Element; url?: string } | undefined;
+            const lcp = last?.element;
             const images = Array.from(document.images, (image) => {
                 const box = image.getBoundingClientRect();
                 const width = Math.min(innerWidth, box.right) - Math.max(0, box.left);
                 const height = Math.min(innerHeight, box.bottom) - Math.max(0, box.top);
-                const rendered =
-                    image.naturalWidth > 0 &&
+                // Third-party sources are blocked, so visibility can't depend on decoding.
+                const visible =
                     box.width > 0 &&
                     box.height > 0 &&
                     image.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+                const rendered = image.naturalWidth > 0 && visible;
                 return {
                     width: box.width,
                     src: image.getAttribute("src"),
                     srcset: image.getAttribute("srcset"),
                     area: rendered && width > 0 && height > 0 ? width * height : 0,
+                    // Only a decoded image is known to be fetched; remote ones are blocked here.
+                    hidden: image.naturalWidth > 0 && !visible,
                     below: rendered && box.top > innerHeight * 1.5,
                 };
             });
+            // Embeds and videos keep a layout box even though their requests are blocked.
+            const media = Array.from(document.querySelectorAll("iframe, video"), (element) => {
+                const box = element.getBoundingClientRect();
+                const rendered =
+                    box.width > 0 &&
+                    box.height > 0 &&
+                    element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+                return {
+                    src: element.getAttribute("src"),
+                    below: rendered && box.top > innerHeight * 1.5,
+                };
+            });
+            // A CSS background or video poster can be the LCP; <img> uses fetchpriority instead.
+            const background =
+                lcp && last?.url && !(lcp instanceof HTMLImageElement) ? last.url : undefined;
             const largest = images.reduce((max, image) => Math.max(max, image.area), 0);
             const hero = lcp
                 ? Array.from(document.images).findIndex((image) => image === lcp)
@@ -155,7 +174,14 @@ async function measure(
                     }
                 }
             }
-            return { images, hero, lcp: label, font: fonts.size === 1 ? [...fonts][0] : undefined };
+            return {
+                images,
+                media,
+                hero,
+                lcp: label,
+                background,
+                font: fonts.size === 1 ? [...fonts][0] : undefined,
+            };
         });
         if (coverage) {
             for (const sheet of await page.coverage.stopCSSCoverage()) {
@@ -198,6 +224,7 @@ export async function analyze(
         const mobile = await measure(browser, target, html, 390, coverage);
         const desktop = await measure(browser, target, html, 1440, coverage);
         const images = $("img").not("template img");
+        const media = $("iframe, video").not("template *");
         const views = [mobile, desktop];
         if ($("img").length) {
             for (const width of [480, 768])
@@ -219,6 +246,57 @@ export async function analyze(
                 }),
             );
         }
+        const background = mobile.background && new URL(mobile.background);
+        if (
+            background &&
+            background.origin === target.origin &&
+            views.every((view) => view.background === mobile.background) &&
+            !images.is('[fetchpriority="high" i]') &&
+            !$('link[rel~="preload" i][as="image" i],base[href]').length
+        ) {
+            const type = {
+                avif: "image/avif",
+                webp: "image/webp",
+                png: "image/png",
+                jpg: "image/jpeg",
+                jpeg: "image/jpeg",
+                gif: "image/gif",
+                svg: "image/svg+xml",
+            }[posix.extname(background.pathname).slice(1).toLowerCase()];
+            // The type lets browsers without a format skip a preload they can't use.
+            $("head").append(
+                $("<link>").attr({
+                    rel: "preload",
+                    as: "image",
+                    href:
+                        posix.relative(new URL(".", target).pathname, background.pathname) +
+                        background.search,
+                    fetchpriority: "high",
+                    ...(type && { type }),
+                }),
+            );
+            console.log(`Preloaded LCP image ${background.pathname}`);
+        }
+        const mediaMatches = views.every(
+            (view) =>
+                view.media.length === media.length &&
+                view.media.every((item, i) => item.src === (media.eq(i).attr("src") ?? null)),
+        );
+        let embeds = 0;
+        if (mediaMatches) {
+            media.each((index, element) => {
+                const item = $(element);
+                if (item.is("[loading]") || !views.every((view) => view.media[index]!.below))
+                    return;
+                if (item.is("video")) {
+                    // An unloaded video without dimensions may never intersect the viewport.
+                    if (!item.is("[width][height]")) return;
+                    if (!item.is("[preload], [autoplay]")) item.attr("preload", "none");
+                }
+                item.attr("loading", "lazy");
+                embeds++;
+            });
+        }
         const matches = views.every(
             (view) =>
                 view.images.length === images.length &&
@@ -230,6 +308,7 @@ export async function analyze(
         );
         let priority = 0;
         let lazy = 0;
+        let low = 0;
         if (matches) {
             const canPrioritize =
                 !images.is('[fetchpriority="high" i]') &&
@@ -252,11 +331,17 @@ export async function analyze(
                 } else if (views.every((view) => view.images[index]?.below)) {
                     image.attr("loading", "lazy");
                     lazy++;
+                } else if (
+                    views.every((view) => view.images[index]?.hidden && view.hero !== index)
+                ) {
+                    // Fetched but not displayed, e.g. a closed menu or a display:none slide.
+                    image.attr("fetchpriority", "low");
+                    low++;
                 }
             });
         }
         console.log(
-            `LCP mobile/desktop: ${mobile.lcp}/${desktop.lcp}; images: ${priority} prioritized, ${lazy} deferred`,
+            `LCP mobile/desktop: ${mobile.lcp}/${desktop.lcp}; images: ${priority} prioritized, ${lazy} deferred, ${low} deprioritized; embeds: ${embeds} deferred`,
         );
         if (coverage) onCSS?.(coverage);
         return widths;

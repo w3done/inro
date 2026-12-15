@@ -11,6 +11,8 @@ interface Page {
     output: string;
     prefix: string;
     $: CheerioAPI;
+    /** Rewritten URLs of other discovered pages linked from this one. */
+    links: string[];
 }
 
 function route(path: string) {
@@ -69,6 +71,7 @@ export async function* pages(
         const anchors = $("base[href]").length
             ? []
             : $("a[href]").not("[download], template *").toArray();
+        const links = new Set<string>();
         for (const anchor of anchors) {
             const href = $(anchor).attr("href")!.trim();
             if (!href || /^(?:[a-z][\w+.-]*:|\/\/|[?#])/i.test(href)) continue;
@@ -92,12 +95,17 @@ export async function* pages(
                 continue;
             if (source === projectRoot && /^(public|dist)(\/|$)/.test(name)) continue;
             const target = discover(name);
-            if (target)
-                $(anchor).attr(
-                    "href",
-                    pageUrl(output, target, path.startsWith("/")) + href.slice(raw.length),
-                );
+            if (!target) continue;
+            const url = pageUrl(output, target, path.startsWith("/"));
+            $(anchor).attr("href", url + href.slice(raw.length));
+            if (target !== output) links.add(url);
         }
-        yield { file, output, prefix: "../".repeat(output.split("/").length - 1), $ };
+        yield {
+            file,
+            output,
+            prefix: "../".repeat(output.split("/").length - 1),
+            $,
+            links: [...links],
+        };
     }
 }

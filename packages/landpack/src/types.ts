@@ -8,6 +8,8 @@ export interface Action {
         cache?: boolean;
         compress?: boolean;
         subsetFonts?: boolean;
+        fontFallbacks?: boolean;
+        headers?: boolean;
         lighthouse?: boolean;
         budget?: boolean;
         sizeBudget?: boolean;

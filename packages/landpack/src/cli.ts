@@ -21,6 +21,11 @@ for (const action of actions) {
             .option("--no-cache", "Bypass the responsive image cache")
             .option("--fast", "Skip browser analysis")
             .option("--subset-fonts", "Subset local WOFF2 fonts with pyftsubset")
+            .option("--font-fallbacks", "Add metric-adjusted local fallbacks for local web fonts")
+            .option(
+                "--headers",
+                "Write a _headers file with caching rules for Netlify or Cloudflare",
+            )
             .option("--compress", "Write gzip and Brotli sidecars (default)")
             .option("--no-compress", "Skip compression sidecars");
     if (action.name === "analyze")

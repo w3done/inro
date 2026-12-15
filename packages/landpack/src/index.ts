@@ -3,15 +3,20 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { brotliCompress, gzip } from "node:zlib";
+import { brotliCompress, constants, gzip } from "node:zlib";
 
-import { Assets, scripts, styles } from "./assets.js";
+import { Assets, ModuleEntries, scripts, styles } from "./assets.js";
 import { analyze } from "./browser.js";
 import { critical } from "./critical.js";
 import { optimizeImages } from "./images.js";
+import { minifyInline } from "./inline.js";
 import { injectRegistration, writeWorker } from "./offline.js";
 import { pages } from "./pages.js";
+import { preconnect } from "./preconnect.js";
 import { serve } from "./server.js";
+import { speculate } from "./speculation.js";
+
+import type { CheerioAPI } from "cheerio";
 
 export interface BuildOptions {
     root?: string;
@@ -20,8 +25,23 @@ export interface BuildOptions {
     compress?: boolean;
     cache?: boolean;
     subsetFonts?: boolean;
+    /** Add metric-adjusted local fallbacks for local web fonts. */
+    fontFallbacks?: boolean;
+    /** Write a Netlify/Cloudflare Pages `_headers` file. */
+    headers?: boolean;
     offline?: boolean;
     dev?: boolean;
+}
+
+async function writeHeaders(dir: string, publicDir: string) {
+    const file = join(dir, "_headers");
+    if (existsSync(file)) throw new Error("Cannot enable --headers with public/_headers");
+    if (existsSync(join(publicDir, "assets")))
+        throw new Error(
+            "Cannot enable --headers with public/assets/: its files are not fingerprinted but would be cached for a year",
+        );
+    // Pages keep the host's revalidating default; no-store would also disable the bfcache.
+    await writeFile(file, "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n");
 }
 
 async function compress(dir: string) {
@@ -29,13 +49,17 @@ async function compress(dir: string) {
     for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
         if (!entry.isFile()) continue;
         const name = entry.name;
-        if (!/\.(?:html|css|js|svg|json|webmanifest|txt)$/i.test(name)) continue;
+        if (!/\.(?:html|css|m?js|svg|json|webmanifest|txt|xml|ico|wasm)$/i.test(name)) continue;
         const path = join(entry.parentPath, name);
         const bytes = await readFile(path);
-        const br = await promisify(brotliCompress)(bytes);
-        if (path === join(dir, "index.html")) htmlSize = br.length;
-        await writeFile(path + ".br", br);
-        await writeFile(path + ".gz", await promisify(gzip)(bytes));
+        const br = await promisify(brotliCompress)(bytes, {
+            params: { [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length },
+        });
+        if (path === join(dir, "index.html")) htmlSize = Math.min(br.length, bytes.length);
+        // A sidecar that isn't smaller only costs upload and storage.
+        if (br.length < bytes.length) await writeFile(path + ".br", br);
+        const gz = await promisify(gzip)(bytes, { level: constants.Z_BEST_COMPRESSION });
+        if (gz.length < bytes.length) await writeFile(path + ".gz", gz);
     }
     return htmlSize;
 }
@@ -55,16 +79,42 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         if (existsSync(publicDir)) await cp(publicDir, out, { recursive: true });
         else await mkdir(out);
         const stats = { hits: 0, misses: 0 };
+        const cacheDir = options.cache !== false ? join(root, ".cache", "landpack") : undefined;
         const fallbacks = new Map<string, string>();
-        let count = 0;
-        let homeSize = 0;
-        for await (const { file, output: page, prefix, $ } of pages(entry, !!options.flat, root)) {
+        const modules = new ModuleEntries();
+        const warned = new Set<string>();
+        const documents: { $: CheerioAPI; prefix: string; destination: string; page: string }[] =
+            [];
+        for await (const { file, output: page, prefix, $, links } of pages(
+            entry,
+            !!options.flat,
+            root,
+        )) {
             const destination = join(out, page);
             if (existsSync(destination))
                 throw new Error(`Page conflict: ${file} would overwrite public/${page}`);
             const assets = new Assets(dirname(entry), out, dirname(file), prefix);
-            await scripts($, assets, !!options.dev);
-            const sheets = await styles($, assets, options.subsetFonts, options.dev);
+            if (!options.dev) {
+                await minifyInline($);
+                speculate($, links);
+                preconnect($);
+            }
+            await scripts($, assets, !!options.dev, modules);
+            const sheets = await styles(
+                $,
+                assets,
+                options.subsetFonts,
+                options.dev,
+                options.dev
+                    ? undefined
+                    : {
+                          cacheDir,
+                          stats,
+                          warned,
+                          fontFallbacks: options.fontFallbacks,
+                          fallbacks,
+                      },
+            );
             const encodeImages = await optimizeImages(
                 $,
                 assets.source,
@@ -96,6 +146,11 @@ export async function build(options: BuildOptions = {}): Promise<string> {
             for (const [asset, fallback] of await encodeImages(widths))
                 fallbacks.set(asset, fallback);
             if (options.offline) await injectRegistration($, assets);
+            documents.push({ $, prefix, destination, page });
+        }
+        await modules.emit(out, !!options.dev, documents);
+        let homeSize = 0;
+        for (const { $, destination, page } of documents) {
             const output = options.dev
                 ? $.html()
                 : await minify($.html(), {
@@ -112,11 +167,13 @@ export async function build(options: BuildOptions = {}): Promise<string> {
             await mkdir(dirname(destination), { recursive: true });
             await writeFile(destination, output);
             if (page === "index.html") homeSize = Buffer.byteLength(output);
-            count++;
         }
+        const count = documents.length;
         // A shared image may have different measured fallback widths on different pages.
         for (const target of new Set(fallbacks.values())) fallbacks.delete(target);
         if (options.offline) await writeWorker(out, fallbacks);
+        // After the worker, which would otherwise precache a file hosts don't serve.
+        if (options.headers) await writeHeaders(out, publicDir);
         const br = !options.dev && options.compress !== false ? await compress(out) : undefined;
         // Never discard the last successful build on a compiler error.
         const backup = join(stage, "previous");
