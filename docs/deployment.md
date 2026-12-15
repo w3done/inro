@@ -1,6 +1,6 @@
 # Deploying a Landpack site
 
-[Back to Landpack](../README.md) · [Riga demo](../apps/demo/README.md)
+[Back to Landpack](../packages/landpack/README.md) · [Riga demo](../apps/demo/README.md)
 
 ## Before uploading
 
@@ -81,13 +81,13 @@ Keep `.venv/` out of Git. The compiler calls `pyftsubset` on `PATH` for local WO
 
 ## Troubleshooting
 
-| Symptom                                                             | First check                                                                                                                               |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Changes appear in the wrong page                                    | Check the working directory and [entry precedence](../README.md#how-landpack-finds-your-files). A Pug file can shadow HTML.               |
-| `Reference outside source directory`                                | Move the bundled asset under the entry directory. For fixed URLs, use project-level `public/` and reference `/filename`.                  |
-| A local script or stylesheet fails an integrity check at build time | Bundling changes its bytes. Don't reuse the original integrity hash on a transformed asset. Keep externally verified resources external.  |
-| No browser measurements                                             | Install Playwright Chromium, omit `--fast` and rebuild. In this monorepo use `npm run build -- --force` to avoid replaying a cached task. |
-| No AVIF or WebP alternatives                                        | Check that this is a production build and the input is a static local JPEG or PNG without an authored `picture` or `srcset`.              |
-| Preview shows old content                                           | Stop the watcher, rebuild, check the selected port and inspect active service workers. Preview doesn't compile sources.                   |
-| `Lighthouse not found on PATH`                                      | Use the one-off audit above or install Lighthouse locally and run the command through npm. Chrome is a separate prerequisite.             |
-| `pyftsubset` not found                                              | Activate the Python environment in the shell that launches the build, or omit `--subset-fonts`.                                           |
+| Symptom                                                             | First check                                                                                                                                   |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Changes appear in the wrong page                                    | Check the working directory and [entry precedence](../packages/landpack/README.md#how-landpack-finds-your-files). A Pug file can shadow HTML. |
+| `Reference outside source directory`                                | Move the bundled asset under the entry directory. For fixed URLs, use project-level `public/` and reference `/filename`.                      |
+| A local script or stylesheet fails an integrity check at build time | Bundling changes its bytes. Don't reuse the original integrity hash on a transformed asset. Keep externally verified resources external.      |
+| No browser measurements                                             | Install Playwright Chromium, omit `--fast` and rebuild. In this monorepo use `npm run build -- --force` to avoid replaying a cached task.     |
+| No AVIF or WebP alternatives                                        | Check that this is a production build and the input is a static local JPEG or PNG without an authored `picture` or `srcset`.                  |
+| Preview shows old content                                           | Stop the watcher, rebuild, check the selected port and inspect active service workers. Preview doesn't compile sources.                       |
+| `Lighthouse not found on PATH`                                      | Use the one-off audit above or install Lighthouse locally and run the command through npm. Chrome is a separate prerequisite.                 |
+| `pyftsubset` not found                                              | Activate the Python environment in the shell that launches the build, or omit `--subset-fonts`.                                               |

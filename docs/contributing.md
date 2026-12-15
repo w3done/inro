@@ -1,6 +1,6 @@
 # Working on Landpack
 
-[User guide](../README.md) · [Demo](../apps/demo/README.md) · [Agent rules](../AGENTS.md)
+[User guide](../packages/landpack/README.md) · [Demo](../apps/demo/README.md) · [Agent rules](../AGENTS.md)
 
 ## Local setup
 
