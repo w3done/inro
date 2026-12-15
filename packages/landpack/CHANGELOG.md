@@ -1,5 +1,11 @@
 # @webdone/landpack
 
+## 1.1.0
+
+### Minor Changes
+
+- 1e3dcf4: Compile linked HTML and Pug pages recursively, with directory URLs by default and optional `--flat` output for development and production. Support nested assets, offline navigation and per-page analysis.
+
 ## 1.0.0
 
 ### Major Changes
