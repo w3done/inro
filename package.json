@@ -9,7 +9,7 @@
     "type": "module",
     "scripts": {
         "build": "turbo build",
-        "dev": "turbo dev",
+        "dev": "turbo dev --ui=tui",
         "clean": "turbo clean",
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
@@ -21,8 +21,8 @@
         "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund && oxfmt --write packages/landpack/package.json packages/landpack/CHANGELOG.md",
         "publish-packages": "npm run build && changeset publish",
         "prepare": "[ -n \"$CI\" ] || lefthook install",
-        "preview": "turbo preview",
-        "analyze": "turbo analyze",
+        "preview": "turbo preview --ui=tui",
+        "analyze": "turbo analyze --ui=tui",
         "test:package": "node --test scripts/package.test.mjs"
     },
     "devDependencies": {
@@ -32,6 +32,9 @@
         "oxlint": "^1.98.0",
         "turbo": "^2.11.14",
         "typescript": "^7.0.2"
+    },
+    "overrides": {
+        "css-what": "^8.1.0"
     },
     "engines": {
         "node": ">=24"

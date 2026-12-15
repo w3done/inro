@@ -56,7 +56,7 @@ Run these via the local binary, e.g. `npx --no-install landpack build --offline`
 | Enable offline | `build --offline` adds `service.js`. Check HTTPS or localhost, worker scope, existing registrations and public files first. Removing the flag won't retire an installed worker. |
 | Reduce fonts | `build --subset-fonts` requires `pyftsubset` from `fonttools[woff]` on PATH. Only use if modification is licensed and static HTML/CSS covers the required glyphs. Avoid for unknown dynamic text. |
 | Inspect production | `landpack preview` serves existing `dist/` on port 4173. `landpack analyze` inspects existing files and static layout. Neither command rebuilds. |
-| Audit | `analyze --lighthouse` needs Chrome and the Lighthouse CLI on PATH. `analyze --budget` runs the same two profiles and fails below 95 in any category. Only audit trusted pages: scripts run and can contact third parties. |
+| Audit | `analyze --lighthouse` needs Chrome and `lighthouse` installed in the project (optional peer, `npm install -D lighthouse`). `analyze --budget` runs the same two profiles and fails below 95 in any category. Only audit trusted pages: scripts run and can contact third parties. `analyze --size-budget` checks `.size-limit.json` (or package.json `size-limit`) with the optional `size-limit` and `@size-limit/file` peers; no browser needed. |
 
 For automation, `import { build } from "@webdone/landpack"` and `await build({ root: "./site", offline: true })` return the absolute output path. `cache` and `compress` default on; `dev`, `fast`, `flat`, `offline` and `subsetFonts` default off. `dev: true` builds once without a watcher.
 

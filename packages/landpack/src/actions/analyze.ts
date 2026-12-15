@@ -5,8 +5,9 @@ import { join, relative, sep } from "node:path";
 import { brotliCompressSync } from "node:zlib";
 
 import { analyze } from "../browser.js";
-import { lighthouse } from "../lighthouse.js";
+import { lighthouse, prepareLighthouse } from "../lighthouse.js";
 import { serve } from "../server.js";
+import { gzipSizes, prepareSizeBudget, sizeBudget } from "../size-limit.js";
 
 import type { Action } from "../types.js";
 
@@ -40,7 +41,15 @@ export const report: Action = {
     name: "analyze",
     description: "Inspect generated files and static page layout",
     async run(options = {}) {
-        const rows = [];
+        if (options.lighthouse || options.budget) await prepareLighthouse();
+        if (options.sizeBudget) await prepareSizeBudget();
+        const rows: {
+            file: string;
+            bytes: number;
+            gzip?: number | string;
+            brotli: number | string;
+        }[] = [];
+        const text: string[] = [];
         const files = new Set<string>();
         const entries = await readdir("dist", { recursive: true, withFileTypes: true });
         for (const entry of entries) {
@@ -48,16 +57,35 @@ export const report: Action = {
             const file = join(entry.parentPath, entry.name);
             const name = relative("dist", file).split(sep).join("/");
             if (name.endsWith(".html") && !existsSync(join("public", name))) files.add(name);
-            const text = /\.(html|css|js|json|svg|txt|webmanifest)$/i.test(file);
+            const compressible = /\.(html|css|js|json|svg|txt|webmanifest)$/i.test(file);
+            if (compressible) text.push(file);
             rows.push({
                 file: name,
                 bytes: (await stat(file)).size,
-                brotli: text ? brotliCompressSync(await readFile(file)).length : "—",
+                brotli: compressible ? brotliCompressSync(await readFile(file)).length : "—",
             });
         }
-        console.table(rows.sort((a, b) => a.file.localeCompare(b.file)));
-        const server = await serve("dist", 0, true);
+        // The gzip column appears when the optional size-limit peers are installed.
+        const gzip = await gzipSizes(text);
+        console.table(
+            rows
+                .map((row) => {
+                    if (!gzip) return row;
+                    const { file, bytes, brotli } = row;
+                    const path = join("dist", ...file.split("/"));
+                    return { file, bytes, gzip: gzip.get(path) ?? "—", brotli };
+                })
+                .sort((a, b) => a.file.localeCompare(b.file)),
+        );
         const failures: string[] = [];
+        if (options.sizeBudget) {
+            try {
+                await sizeBudget();
+            } catch (error) {
+                failures.push(error instanceof Error ? error.message : String(error));
+            }
+        }
+        const server = await serve("dist", 0, true);
         try {
             for await (const { $, url } of pages(server.url, files)) {
                 console.log(`Page: ${url.pathname}`);

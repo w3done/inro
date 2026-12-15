@@ -10,7 +10,8 @@
         "test": "node --test test/demo.test.mjs",
         "check-types": "tsc --noEmit",
         "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
-        "analyze": "landpack analyze"
+        "analyze": "landpack analyze",
+        "budget": "landpack analyze --budget --size-budget"
     },
     "devDependencies": {
         "@types/node": "^24",

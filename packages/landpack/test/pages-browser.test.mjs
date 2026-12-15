@@ -1,7 +1,7 @@
 import { load } from "cheerio";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,6 +12,7 @@ import { chromium } from "playwright";
 import { analyze } from "../src/browser.ts";
 import { liveReload } from "../src/reload.ts";
 import { serve } from "../src/server.ts";
+import { fakeLighthouse } from "./lighthouse-fake.mjs";
 
 async function site(t) {
     const root = await mkdtemp(join(tmpdir(), "landpack-pages-"));
@@ -69,23 +70,19 @@ test("Lighthouse visits each reachable page once per device even after a budget 
     await writeFile(join(root, "public/manual.html"), "manual");
     await writeFile(join(dist, "manual.html"), "manual");
     await writeFile(join(dist, "unlinked.html"), "unlinked");
-    await symlink(process.execPath, join(root, "node"));
-    await writeFile(
-        join(root, "lighthouse"),
-        `#!/usr/bin/env node
-const url = new URL(process.argv[2]);
-const {appendFileSync} = require('node:fs');
-appendFileSync('audited', url.pathname + url.search + url.hash + '\\n');
-console.log(JSON.stringify({categories: {
-performance:{score:1}, accessibility:{score:1}, 'best-practices':{score:1}, seo:{score:url.pathname === '/contacts/' ? 0.9 : 1}
-}}));`,
-        { mode: 0o755 },
+    await fakeLighthouse(
+        root,
+        `const target = new URL(url);
+const { appendFileSync } = await import("node:fs");
+appendFileSync("audited", target.pathname + target.search + target.hash + "\\n");
+return { lhr: { categories: {
+performance:{score:1}, accessibility:{score:1}, "best-practices":{score:1}, seo:{score:target.pathname === "/contacts/" ? 0.9 : 1}
+} } };`,
     );
     const cli = fileURLToPath(new URL("../bin/landpack.js", import.meta.url));
     await assert.rejects(
         promisify(execFile)(process.execPath, [cli, "analyze", "--budget"], {
             cwd: root,
-            env: { ...process.env, PATH: root },
             timeout: 30000,
         }),
         { code: 1, stderr: /\/contacts\/: Lighthouse budget failed/ },

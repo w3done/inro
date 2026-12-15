@@ -1,0 +1,5 @@
+[
+    { "name": "Home page HTML", "path": "dist/index.html", "limit": "5 kB" },
+    { "name": "Scripts", "path": ["dist/assets/*.js", "dist/service.js"], "limit": "2 kB" },
+    { "name": "Fonts", "path": "dist/assets/*.woff2", "brotli": false, "limit": "140 kB" }
+]

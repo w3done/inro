@@ -52,17 +52,18 @@ Navigations try the network first. Activation removes older Landpack caches for 
 
 `npx landpack analyze` reads the last build. Its file table lists all generated alternatives, not what a single visitor downloads. Use the browser Network panel to see which image was selected and whether compression was negotiated.
 
-For an audit without a global Lighthouse installation, install Chrome and run one of these from the appropriate directory:
+Lighthouse is an optional peer dependency. Install it next to Landpack, install Chrome, then run the audit from the appropriate directory:
 
 ```sh
 # A site with Landpack installed locally, after building
-npm exec --yes --package=lighthouse@13.8.0 -- landpack analyze --lighthouse
+npm install -D lighthouse
+npx landpack analyze --lighthouse
 
-# This repository, from the root after npm run build
-npm exec --yes --package=lighthouse@13.8.0 -- npm run analyze -w apps/demo -- --lighthouse
+# This repository, from the root after npm install and npm run build
+npm run analyze -w apps/demo -- --lighthouse
 ```
 
-These commands download a pinned CLI into npm's cache if necessary. Replace `--lighthouse` with `--budget` to fail below 95 in any of the four categories on either device. Run several audits under comparable conditions before attributing a regression to a code change. Scores from localhost don't measure your production network or CDN. Landpack prints scores, not an HTML report.
+Replace `--lighthouse` with `--budget` to fail below 95 in any of the four categories on either device. Run several audits under comparable conditions before attributing a regression to a code change. Scores from localhost don't measure your production network or CDN. Landpack prints scores, not an HTML report.
 
 ## Optional font subsetting
 
@@ -89,5 +90,8 @@ Keep `.venv/` out of Git. The compiler calls `pyftsubset` on `PATH` for local WO
 | No browser measurements                                             | Install Playwright Chromium, omit `--fast` and rebuild. In this monorepo use `npm run build -- --force` to avoid replaying a cached task.     |
 | No AVIF or WebP alternatives                                        | Check that this is a production build and the input is a static local JPEG or PNG without an authored `picture` or `srcset`.                  |
 | Preview shows old content                                           | Stop the watcher, rebuild, check the selected port and inspect active service workers. Preview doesn't compile sources.                       |
-| `Lighthouse not found on PATH`                                      | Use the one-off audit above or install Lighthouse locally and run the command through npm. Chrome is a separate prerequisite.                 |
+| `Lighthouse is not installed`                                       | Run `npm install -D lighthouse` in the site's project. A global install isn't used.                                                           |
+| `size-limit is not installed`                                       | Run `npm install -D size-limit @size-limit/file` in the site's project, or omit `--size-budget`.                                              |
+| `No size-limit config`                                              | Add `.size-limit.json` or a `size-limit` field in `package.json` with `path` globs under `dist` and a `limit` per check.                      |
+| `Chrome not found for Lighthouse`                                   | Install Google Chrome, or set `CHROME_PATH` to a Chrome or Chromium binary.                                                                   |
 | `pyftsubset` not found                                              | Activate the Python environment in the shell that launches the build, or omit `--subset-fonts`.                                               |

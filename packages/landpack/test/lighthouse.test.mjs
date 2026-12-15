@@ -1,39 +1,35 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { fakeLighthouse } from "./lighthouse-fake.mjs";
+
 const cli = fileURLToPath(new URL("../bin/landpack.js", import.meta.url));
 
-async function fixture(t, script) {
+async function fixture(t, script, launch) {
     const cwd = await mkdtemp(join(tmpdir(), "landpack-lighthouse-"));
     t.after(() => rm(cwd, { recursive: true, force: true }));
     await mkdir(join(cwd, "dist"));
     await writeFile(join(cwd, "dist/index.html"), "<!doctype html><title>Test</title>");
-    await symlink(process.execPath, join(cwd, "node"));
-    if (script)
-        await writeFile(join(cwd, "lighthouse"), `#!/usr/bin/env node\n${script}`, { mode: 0o755 });
-    return (...args) =>
-        promisify(execFile)(process.execPath, [cli, "analyze", ...args], {
-            cwd,
-            env: { ...process.env, PATH: cwd },
-            timeout: 30000,
-        });
+    if (script) await fakeLighthouse(cwd, script, launch);
+    const run = (...args) =>
+        promisify(execFile)(process.execPath, [cli, "analyze", ...args], { cwd, timeout: 30000 });
+    return Object.assign(run, { cwd });
 }
 
 function audit(performance = 0.94, seo = 0.9) {
     return `
-const desktop = process.argv.includes('--preset=desktop');
-const page = await fetch(process.argv[2]);
+const page = await fetch(url);
 if (page.headers.get('vary') !== 'Accept-Encoding') throw new Error('Expected preview server');
-console.log(JSON.stringify({categories: {
+return { lhr: { categories: {
     performance: {score: desktop ? 1 : ${performance}}, accessibility: {score: 0.95},
     'best-practices': {score: 0.99}, seo: {score: desktop ? ${seo} : 1}
-}}));`;
+} } };`;
 }
 
 test("--lighthouse reports both modes without enforcing the budget", async (t) => {
@@ -62,10 +58,28 @@ test("--budget accepts scores exactly at the minimum", async (t) => {
 test("Lighthouse is optional and its absence gives installation guidance", async (t) => {
     const run = await fixture(t);
     await run();
-    await assert.rejects(run("--lighthouse"), { stderr: /npm install -g lighthouse/ });
+    await assert.rejects(run("--lighthouse"), (error) => {
+        assert.match(error.stderr, /Lighthouse is not installed.*npm install -D lighthouse/);
+        assert.doesNotMatch(error.stdout, /Page:/, "fails before auditing any page");
+        return true;
+    });
+    await assert.rejects(run("--budget"), { stderr: /Lighthouse is not installed/ });
+});
+
+test("missing Chrome gives installation guidance", async (t) => {
+    const launch = `throw Object.assign(new Error("No Chrome"), { code: "ERR_LAUNCHER_NOT_INSTALLED" });`;
+    const run = await fixture(t, audit(), launch);
+    await assert.rejects(run("--lighthouse"), { stderr: /Chrome not found.*CHROME_PATH/ });
+});
+
+test("Chrome is closed after a failed audit", async (t) => {
+    const launch = `return { port: 9222, kill: () => import("node:fs").then((fs) => fs.appendFileSync("killed", "1")) };`;
+    const run = await fixture(t, `throw new Error("boom");`, launch);
+    await assert.rejects(run("--lighthouse"), { stderr: /mobile failed: boom/ });
+    assert.equal(await readFile(join(run.cwd, "killed"), "utf8"), "1");
 });
 
 test("incomplete reports cannot pass the budget", async (t) => {
-    const run = await fixture(t, `console.log('{"categories":{}}')`);
+    const run = await fixture(t, `return { lhr: { categories: {} } };`);
     await assert.rejects(run("--budget"), { stderr: /mobile.*performance/ });
 });
