@@ -20,6 +20,26 @@ Only build projects you trust: Pug templates can execute code on your machine.
 
 ## Quick start
 
+For a new Pug, TypeScript and CSS site, run:
+
+```sh
+npx @webdone/landpack@latest create my-site
+cd my-site
+npm run dev
+```
+
+Omit `my-site` to choose a directory interactively, or use `.` in an empty directory. The wizard accepts existing Git metadata but refuses symlink targets and other existing files. It writes a responsive page in `src/index.pug`, a shared layout, components, styles, a module script, strict TypeScript settings and package scripts. Run `npm run check-types` separately from `npm run build`.
+
+The starter includes a web manifest and ready-to-use icons. Replace `public/favicon.svg` and run `npm run icons` to refresh the ICO, Apple touch icon and 192/512 px PNGs. Edit `public/manifest.webmanifest` for site identity and `block metadata` in `src/index.pug` for page and social metadata. Set `page.url` and `page.image` to absolute HTTP(S) URLs to include a canonical link and preview image.
+
+Use Space to toggle options and Enter to confirm. Oxlint, Oxfmt, EditorConfig and the Landpack agent skill are selected by default. Lighthouse (requires Chrome) and a 50 kB gzip budget are opt-in. Run the generated `audit` or `size-budget` script after building.
+
+`--yes` accepts defaults without prompts (required without a terminal), including `my-site` if omitted, Git initialization outside an existing worktree and dependency installation. Use `--no-git` or `--no-install` to skip either step. For example, `npx @webdone/landpack@latest create landing --yes --no-install --no-git` writes files only. If setup fails, keep the files and retry the failed command rather than running `create` again.
+
+Use a trusted directory. Landpack detects npm, pnpm, Yarn or Bun. For a declared workspace member, it prefers the root package manager and installs from the root, which can change the shared lockfile and run workspace scripts. It does not edit workspace membership. If membership or manager selection is unclear, check the root configuration and install manually.
+
+### Start from existing files
+
 Install the compiler in your site directory:
 
 ```sh
@@ -192,12 +212,13 @@ Each discovered page gets its own layout measurements and shares fingerprinted a
 
 Use `npx landpack` for the interactive picker, or specify a command in scripts and CI. `npx landpack --version` prints the installed version. Each command accepts `--help`. There is no `--root` flag: run the CLI in the site directory, or use the [Node.js API](#nodejs-api).
 
-| Command            | When to use it                                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `landpack dev`     | Watch sources, build with source maps and reload after successful edits. Starts on `127.0.0.1:3001` or prints another free port. |
-| `landpack build`   | Create production output in `dist/`. Keeps the previous working build on compilation errors.                                     |
-| `landpack preview` | Serve the existing output at `127.0.0.1:4173` with compression and caching headers. Does not rebuild.                            |
-| `landpack analyze` | Inspect the existing output, list file sizes and Brotli estimates, and check the static layout when possible. Does not rebuild.  |
+| Command                       | When to use it                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `landpack create [directory]` | Scaffold a new site. Use `--yes` for defaults, `--no-install` to skip dependencies and `--no-git` to skip Git.                   |
+| `landpack dev`                | Watch sources, build with source maps and reload after successful edits. Starts on `127.0.0.1:3001` or prints another free port. |
+| `landpack build`              | Create production output in `dist/`. Keeps the previous working build on compilation errors.                                     |
+| `landpack preview`            | Serve the existing output at `127.0.0.1:4173` with compression and caching headers. Does not rebuild.                            |
+| `landpack analyze`            | Inspect the existing output, list file sizes and Brotli estimates, and check the static layout when possible. Does not rebuild.  |
 
 ### Build options
 

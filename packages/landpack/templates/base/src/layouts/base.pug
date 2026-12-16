@@ -1,0 +1,52 @@
+-
+  const fs = process.getBuiltinModule('node:fs')
+  const site = JSON.parse(fs.readFileSync(`${basedir}/../public/manifest.webmanifest`, 'utf8'))
+  const page = { title: site.name, description: '', url: '', image: '' }
+  const isWebUrl = value => /^https?:\/\/[^/\\\s?#]/i.test(value) && URL.canParse(value)
+
+block metadata
+doctype html
+html(lang=site.lang)
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title= page.title
+
+    if page.description
+      meta(name="description" content=page.description)
+
+    if isWebUrl(page.url)
+      link(rel="canonical" href=page.url)
+      meta(property="og:url" content=page.url)
+
+    meta(property="og:type" content="website")
+    meta(property="og:site_name" content=site.name)
+    meta(property="og:title" content=page.title)
+    meta(name="twitter:title" content=page.title)
+
+    if page.description
+      meta(property="og:description" content=page.description)
+      meta(name="twitter:description" content=page.description)
+
+    meta(name="twitter:card" content=isWebUrl(page.image) ? 'summary_large_image' : 'summary')
+
+    if isWebUrl(page.image)
+      meta(property="og:image" content=page.image)
+      meta(name="twitter:image" content=page.image)
+
+    link(rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48")
+    link(rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any")
+    link(rel="apple-touch-icon" href="/apple.png" sizes="180x180")
+    link(rel="manifest" href="/manifest.webmanifest")
+
+    meta(name="theme-color" content=site.theme_color)
+    meta(name="apple-mobile-web-app-title" content=site.short_name)
+
+    block head
+    link(rel="stylesheet" href="./styles/main.css")
+    script(type="module" src="./scripts/main.ts")
+  body
+    include ../components/header
+    main
+      block content
+    include ../components/footer

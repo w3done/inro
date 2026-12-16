@@ -14,6 +14,12 @@ Use this skill for a site that consumes Landpack. Follow the repository's own in
 3. Find the first existing entry: `src/index.pug`, `src/index.html`, `index.pug`, then `index.html`. This is the home page. Landpack recursively compiles local pages linked by rendered anchors. Don't add a higher-priority file that silently hides the user's page.
 4. Check for hand-authored files in `dist/` before running a build or watcher: a successful build replaces it. Don't run Pug or project scripts from untrusted sources. Don't invent a config file or CLI flags for entry, output, root or port.
 
+## Scaffold a new site
+
+For a new Pug, TypeScript and CSS site, use `npx @webdone/landpack@latest create [directory]`. Only use a new or empty directory (`.` is supported; `.git` may already exist). Do not scaffold over a site. In automation, use `--yes --no-install --no-git` to write files only; `--yes` alone also requests installation and Git initialization. Confirm before installing: workspace installs may update the root lockfile and run scripts. The wizard defaults to Oxlint, Oxfmt, EditorConfig and this skill; Lighthouse and size budgets are opt-in. Inspect the generated scripts and run `check-types` separately from `build`.
+
+For generated starters, edit `public/manifest.webmanifest` for site identity and the page's `block metadata` for title, description and optional absolute `page.url` and `page.image`. After changing `public/favicon.svg`, use the generated `icons` package script to replace the ICO and PNG variants. This is not a compiler command or automatic build step.
+
 ## Build a page
 
 For a new minimal site, an `index.html` containing the following works without a framework:

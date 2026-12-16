@@ -16,7 +16,8 @@
     },
     "files": [
         "bin",
-        "dist"
+        "dist",
+        "templates"
     ],
     "type": "module",
     "main": "dist/index.js",
@@ -44,7 +45,8 @@
         "pug": "^3.0.4",
         "sharp": "^0.35.6",
         "sirv": "^3.0.2",
-        "svgo": "^4.1.0"
+        "svgo": "^4.1.0",
+        "yaml": "^2.9.1"
     },
     "devDependencies": {
         "@size-limit/file": "^14.3.0",

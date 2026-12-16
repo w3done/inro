@@ -13,6 +13,15 @@ cli.name("landpack")
 // Register each action as a named subcommand
 for (const action of actions) {
     const command = cli.command(action.name).description(action.description);
+    if (action.name === "create") {
+        command
+            .argument("[directory]", "New or empty project directory (default: my-site)")
+            .option("--yes", "Use defaults without prompting, including Git and installation")
+            .option("--no-git", "Skip Git initialization")
+            .option("--no-install", "Skip dependency installation")
+            .action((directory, options) => action.run({ ...options, directory }));
+        continue;
+    }
     if (action.name === "build" || action.name === "dev")
         command
             .addHelpText(

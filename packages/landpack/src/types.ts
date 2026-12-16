@@ -2,6 +2,10 @@ export interface Action {
     name: string;
     description: string;
     run: (options?: {
+        directory?: string;
+        yes?: boolean;
+        git?: boolean;
+        install?: boolean;
         offline?: boolean;
         fast?: boolean;
         flat?: boolean;

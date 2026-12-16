@@ -1,0 +1,8 @@
+[
+    {
+        "name": "Page and assets",
+        "path": ["dist/index.html", "dist/assets/*.js", "dist/assets/*.css"],
+        "limit": "50 kB",
+        "gzip": true
+    }
+]

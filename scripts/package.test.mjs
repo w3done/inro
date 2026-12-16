@@ -37,4 +37,67 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
     assert.match(contacts, /window\.result/);
     assert.doesNotMatch(contacts, /\?\./);
     assert.match(await readFile(join(cwd, "dist/index.html"), "utf8"), /<h1>Installed<\/h1>/);
+    const installed = join(cwd, "node_modules/@webdone/landpack");
+    const compiler = JSON.parse(await readFile(join(installed, "package.json"), "utf8"));
+    for (const entry of ["main", "module", "types"])
+        assert.ok((await readFile(join(installed, compiler[entry]))).length);
+    const site = await mkdtemp(join(tmpdir(), "landpack-starter-"));
+    t.after(() => rm(site, { recursive: true, force: true }));
+    // Feed the real wizard a selection without exposing test-only CLI switches.
+    const inject = `import {createRequire} from 'node:module';process.stdin.isTTY=true;createRequire(process.argv[1])('prompts').inject([['oxlint','oxfmt','editorconfig','skill','lighthouse','size']]);`;
+    await run(
+        process.execPath,
+        [
+            "--import",
+            "data:text/javascript," + encodeURIComponent(inject),
+            join(installed, "bin/landpack.js"),
+            "create",
+            ".",
+            "--no-install",
+            "--no-git",
+        ],
+        { cwd: site },
+    );
+    const file = join(site, "package.json");
+    const pkg = JSON.parse(await readFile(file, "utf8"));
+    assert.equal(pkg.devDependencies["@webdone/landpack"], compiler.version);
+    assert.match(
+        await readFile(join(site, ".agents/skills/landpack/SKILL.md"), "utf8"),
+        /Landpack/,
+    );
+    pkg.devDependencies["@webdone/landpack"] = "file:" + join(cwd, tarball);
+    await writeFile(file, JSON.stringify(pkg));
+    await run("npm", ["install", "--no-fund", "--no-audit"], { cwd: site });
+    // The starter entry is intentionally empty. Exercise a real consumer edit before bundling.
+    await writeFile(
+        join(site, "src/scripts/main.ts"),
+        'const title: string = "Updated";\ndocument.title = title;\n',
+    );
+    for (const script of ["check-types", "lint", "format:check", "build", "size-budget"]) {
+        await run("npm", ["run", script, ...(script === "build" ? ["--", "--fast"] : [])], {
+            cwd: site,
+        });
+    }
+    const html = await readFile(join(site, "dist/index.html"), "utf8");
+    assert.match(html, /<h1>Welcome/);
+    assert.match(html, /<script/);
+    assert.ok((await readFile(join(site, "dist/favicon.svg"))).length);
+    assert.match(html, /manifest\.webmanifest/);
+    const icons = ["favicon.ico", "apple.png", "192.png", "512.png"];
+    const source = join(site, "public/favicon.svg");
+    const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048"><rect width="2048" height="2048" fill="red"/></svg>';
+    await writeFile(source, svg);
+    await run("npm", ["run", "icons"], { cwd: site });
+    assert.equal(await readFile(source, "utf8"), svg);
+    const outputs = () => Promise.all(icons.map((file) => readFile(join(site, "public", file))));
+    const changed = await outputs();
+    for (const [i, file] of icons.entries()) {
+        assert.notDeepEqual(changed[i], await readFile(join(site, "dist", file)));
+    }
+    await writeFile(source, "not an SVG");
+    await assert.rejects(run("npm", ["run", "icons"], { cwd: site }));
+    assert.deepEqual(await outputs(), changed);
+    for (const [, asset] of html.matchAll(/(?:src|href)=["']?(?:\.\/|\/)?(assets\/[^"' >]+)/g))
+        assert.ok((await readFile(join(site, "dist", asset))).length);
 });
