@@ -29,8 +29,7 @@ jobs:
                   path: .turbo/cache
                   key: turbo-${{ runner.os }}-${{ github.sha }}
                   restore-keys: turbo-${{ runner.os }}-
-            - run: npm run build
-            - run: npm test
+            - run: npm run test:packages
             - run: npm run test:package
 
     # On master: bump versions from pending changesets, then publish whatever
@@ -50,6 +49,12 @@ jobs:
                   node-version: 24
                   package-manager-cache: false
             - run: npm ci --ignore-scripts
+            # Restore only: master-scoped turbo cache from the test job.
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .turbo/cache
+                  key: turbo-${{ runner.os }}-${{ github.sha }}
+                  restore-keys: turbo-${{ runner.os }}-
             - run: |
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
