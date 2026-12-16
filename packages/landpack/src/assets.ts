@@ -9,14 +9,15 @@ import postcss from "postcss";
 import { fallbackFaces } from "./fallback-fonts.js";
 import { fontText, subsetFont } from "./fonts.js";
 import { modernFormats, optimizeAsset, type ImageOptions } from "./images.js";
-import { cssTargets } from "./inline.js";
 
+import type { BrowserTargets } from "./targets.js";
 import type { CheerioAPI } from "cheerio";
 
 export class Assets {
     constructor(
         readonly source: string,
         readonly output: string,
+        readonly targets: BrowserTargets,
         readonly pageSourceDir: string = source,
         readonly prefix: string = "",
     ) {}
@@ -69,7 +70,7 @@ export async function scripts(
             entryPoints: [path],
             bundle: true,
             platform: "browser",
-            target: "es2022",
+            target: assets.targets.js,
             minify: !dev,
             sourcemap: dev ? "inline" : false,
             write: false,
@@ -88,6 +89,7 @@ export async function scripts(
 
 /** Module entries of every page, bundled together so pages share chunks. */
 export class ModuleEntries {
+    constructor(private readonly targets: BrowserTargets) {}
     readonly #entries = new Map<string, string>();
 
     placeholder(path: string): string {
@@ -116,7 +118,7 @@ export class ModuleEntries {
             splitting: true,
             format: "esm",
             platform: "browser",
-            target: "es2022",
+            target: this.targets.js,
             minify: !dev,
             sourcemap: dev ? "inline" : false,
             metafile: true,
@@ -183,7 +185,7 @@ export async function styles(
             minify: !dev,
             sourceMap: dev,
             projectRoot: assets.source,
-            targets: cssTargets,
+            targets: assets.targets.css,
             analyzeDependencies: { preserveImports: true },
         });
         bundles.push({ node, tag, path, result });

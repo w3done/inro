@@ -153,6 +153,18 @@ my-site/
 
 Use normal JS imports, CSS `@import` and `url()` references. Keep URLs in the rendered markup relative to each source page, even when the markup comes from an included partial. Landpack copies `public/` verbatim. Don't put secrets there or use it for generated paths like `index.html` or `service.js`.
 
+## Choose browser targets
+
+By default, Landpack targets ES2022 for scripts and Safari 16, Chrome 110 and Firefox 115 for CSS. To change both, add a `.browserslistrc` at your project root, for example:
+
+```text
+baseline widely available
+```
+
+Alternatively, set `"browserslist": ["baseline widely available"]` in `package.json`. Browserslist searches from the project root (`build({ root })` for the API) up through parent directories. `landpack dev` uses `development` and `landpack build` uses `production` unless `BROWSERSLIST_ENV` selects another section.
+
+Targets affect linked CSS, classic and module scripts, and eligible inline blocks. Each compiler supports a different set of browsers. A query with no supported JavaScript browser fails the build. Landpack doesn't add runtime polyfills, convert modules to classic scripts or rewrite files in `public/`.
+
 ## Add a page by linking to it
 
 Add `<a href="./contacts">Contact us</a>` to the home page. Create **either** `src/contacts.pug` **or** `src/contacts/index.pug`. No route list is needed. HTML sources work the same way. Landpack follows local anchors in rendered markup recursively, so the contacts page can link to another page or back home. Cycles are fine. Unlinked templates are not published as separate pages.

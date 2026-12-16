@@ -14,7 +14,12 @@ cli.name("landpack")
 for (const action of actions) {
     const command = cli.command(action.name).description(action.description);
     if (action.name === "build" || action.name === "dev")
-        command.option("--flat", "Emit linked pages as name.html instead of name/index.html");
+        command
+            .addHelpText(
+                "after",
+                "\nBrowser targets: .browserslistrc or browserslist in package.json.",
+            )
+            .option("--flat", "Emit linked pages as name.html instead of name/index.html");
     if (action.name === "build")
         command
             .option("--offline", "Precache the built site with a service worker")

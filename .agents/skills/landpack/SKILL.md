@@ -33,6 +33,7 @@ For a new minimal site, an `index.html` containing the following works without a
 ```
 
 - Link CSS and module scripts from the entry, e.g. `<link rel="stylesheet" href="./site.css">` and `<script type="module" src="./main.ts"></script>`. Create the referenced files. TypeScript is transpiled, not type-checked.
+- To target specific browsers, use `.browserslistrc` or the `browserslist` field in `package.json`, for example `["baseline widely available"]`. Discovery starts at the project root. Check parent configs and the `development` or `production` section (`BROWSERSLIST_ENV` overrides it). Without configuration, scripts target ES2022 and CSS targets Safari 16, Chrome 110 and Firefox 115. No runtime polyfills are added.
 - Keep bundled files under the entry directory. Use project-level `public/` for exact paths such as `/favicon.svg`. Its contents ship unchanged. Never place secrets there. Remote resources remain remote.
 - Give ordinary local JPEG/PNG images meaningful `alt` text and accurate `sizes` based on CSS. Let Landpack generate responsive sources. Preserve authored `picture` and `srcset` when art direction matters. Don't upscale an insufficient original.
 

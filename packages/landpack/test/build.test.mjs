@@ -27,6 +27,49 @@ async function project(t) {
     };
 }
 
+test("project Browserslist controls bundles and inline code across rebuilds", async (t) => {
+    const { root, write, read } = await project(t);
+    const js = "window.result = window.input?.value";
+    const css = "body { user-select: none }";
+    await write(
+        "src/index.html",
+        `<style>${css}</style><link rel="stylesheet" media="screen" href="site.css"><script>${js}</script><script src="classic.js"></script><script type="module" src="main.ts"></script>`,
+    );
+    await write("src/site.css", css);
+    await write("src/classic.js", js);
+    await write("src/main.ts", js);
+    async function check(dev, legacy) {
+        await build({ root, dev, fast: true, compress: false });
+        const $ = load(await read("index.html"));
+        const scripts = $("script[src]").toArray();
+        assert.equal(scripts.length, 2);
+        for (const tag of scripts)
+            assert.equal((await read($(tag).attr("src"))).includes("?."), !legacy);
+        assert.equal($("script:not([src])").text().includes("?."), !legacy);
+        assert.equal($("style").text().includes("-webkit-user-select"), legacy);
+        assert.equal(
+            (await read($("link[rel=stylesheet]").attr("href"))).includes("-webkit-user-select"),
+            legacy,
+        );
+    }
+    await build({ root, fast: true });
+    const defaults = load(await read("index.html"));
+    assert.match(defaults("style").text(), /-webkit-user-select/);
+    assert.match(defaults("script:not([src])").text(), /\?\./);
+    await write(".browserslistrc", "[production]\nsafari 12\n[development]\nchrome 120");
+    await check(false, true);
+    await check(true, false);
+    await write(".browserslistrc", "safari 12");
+    await check(true, true);
+    await write(".browserslistrc", "not-a-real-browser");
+    const previous = await read("index.html");
+    await assert.rejects(build({ root, fast: true }), /not-a-real-browser/i);
+    assert.deepEqual(await read("index.html"), previous);
+    await rm(join(root, ".browserslistrc"));
+    await write("package.json", JSON.stringify({ browserslist: ["chrome 120"] }));
+    await check(false, false);
+});
+
 test("CLI compiles plain HTML, TS and CSS dependencies and compresses the final bytes", async (t) => {
     const { root, write, read } = await project(t);
     await write(

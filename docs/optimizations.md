@@ -13,7 +13,7 @@ Each section lists what Landpack changes and links to background reading. Snippe
 
 ## Scripts
 
-**Bundling and minification.** esbuild bundles each local `<script src>` for ES2022, minifies it and replaces `process.env.NODE_ENV`. TypeScript is transpiled, not type-checked.
+**Bundling and minification.** esbuild bundles each local `<script src>` for ES2022 by default, minifies it and replaces `process.env.NODE_ENV`. TypeScript is transpiled, not type-checked. A [project Browserslist configuration](../packages/landpack/README.md#choose-browser-targets) overrides the script and CSS defaults, including for eligible inline blocks.
 
 **Shared chunks.** Module scripts from every page are bundled together with code splitting. Code imported by several pages lands in one shared chunk, a dynamic `import()` becomes a separate file loaded on demand, and each page preloads the chunks its entry imports statically:
 
@@ -28,7 +28,7 @@ Classic scripts can't share chunks and stay one file each. Read: [code splitting
 
 ## Styles
 
-**Bundling.** Lightning CSS bundles linked stylesheets, resolves `@import`, minifies, adds prefixes for Safari 16, Chrome 110 and Firefox 115, and fingerprints referenced assets. Author `<style>` blocks are minified with the same targets.
+**Bundling.** Lightning CSS bundles linked stylesheets, resolves `@import`, minifies, adds prefixes for Safari 16, Chrome 110 and Firefox 115 by default, and fingerprints referenced assets. Author `<style>` blocks are minified with the same targets.
 
 **Inlining.** Small stylesheets share an 8 KiB budget and become `<style>` blocks, saving a render-blocking request.
 

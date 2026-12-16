@@ -9,12 +9,13 @@ import { Assets, ModuleEntries, scripts, styles } from "./assets.js";
 import { analyze } from "./browser.js";
 import { critical } from "./critical.js";
 import { optimizeImages } from "./images.js";
-import { minifyInline } from "./inline.js";
+import { transformInline } from "./inline.js";
 import { injectRegistration, writeWorker } from "./offline.js";
 import { pages } from "./pages.js";
 import { preconnect } from "./preconnect.js";
 import { serve } from "./server.js";
 import { speculate } from "./speculation.js";
+import { browserTargets, defaultTargets } from "./targets.js";
 
 import type { CheerioAPI } from "cheerio";
 
@@ -71,6 +72,8 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         .map((name) => join(root, name))
         .find((path) => existsSync(path));
     if (!entry) throw new Error("Expected index.pug or index.html in src/ or the project root");
+    const configured = browserTargets(root, !!options.dev);
+    const targets = configured ?? defaultTargets;
     const stage = await mkdtemp(join(root, ".landpack-"));
     const out = join(stage, "site");
     const dist = join(root, "dist");
@@ -81,7 +84,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         const stats = { hits: 0, misses: 0 };
         const cacheDir = options.cache !== false ? join(root, ".cache", "landpack") : undefined;
         const fallbacks = new Map<string, string>();
-        const modules = new ModuleEntries();
+        const modules = new ModuleEntries(targets);
         const warned = new Set<string>();
         const documents: { $: CheerioAPI; prefix: string; destination: string; page: string }[] =
             [];
@@ -93,9 +96,9 @@ export async function build(options: BuildOptions = {}): Promise<string> {
             const destination = join(out, page);
             if (existsSync(destination))
                 throw new Error(`Page conflict: ${file} would overwrite public/${page}`);
-            const assets = new Assets(dirname(entry), out, dirname(file), prefix);
+            const assets = new Assets(dirname(entry), out, targets, dirname(file), prefix);
+            if (!options.dev || configured) await transformInline($, targets, !options.dev);
             if (!options.dev) {
-                await minifyInline($);
                 speculate($, links);
                 preconnect($);
             }
