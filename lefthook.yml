@@ -9,3 +9,6 @@ pre-commit:
             glob: "*.{json,jsonc,css,scss}"
             run: npx --no-install oxfmt --write --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
+        types:
+            glob: "*.{ts,tsx,mts,cts,json}"
+            run: npm run check-types
