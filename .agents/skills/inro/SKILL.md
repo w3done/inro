@@ -16,7 +16,7 @@ Use this skill for a site that consumes Inrō. Follow the repository's own instr
 
 ## Scaffold a new site
 
-For a new Pug, TypeScript and CSS site, use `npx @webdone/inro@latest create [directory]`. Only use a new or empty directory (`.` is supported; `.git` may already exist). Do not scaffold over a site. In automation, use `--yes --no-install --no-git` to write files only; `--yes` alone also requests installation and Git initialization. Confirm before installing: workspace installs may update the root lockfile and run scripts. The wizard defaults to Oxlint, Oxfmt, EditorConfig and this skill; Lighthouse and size budgets are opt-in. Inspect the generated scripts and run `check-types` separately from `build`.
+For a new Pug, TypeScript and CSS site, use `npx @webdone/inro@latest create [directory]`. Only use a new or empty directory (`.` is supported; `.git` may already exist). Do not scaffold over a site. In automation, use `--yes --no-install --no-git` to write files only; `--yes` alone also requests installation and Git initialization. Confirm before installing: workspace installs may update the root lockfile and run scripts. The wizard defaults to Oxlint, Oxfmt, EditorConfig and agent files (`AGENTS.md`, this skill and `modern-web-guidance`); Lighthouse and size budgets are opt-in. Inspect the generated scripts and run `check-types` separately from `build`.
 
 For generated starters, edit `public/manifest.webmanifest` for site identity and the page's `block metadata` for title, description and optional absolute `page.url` and `page.image`. After changing `public/favicon.svg`, use the generated `icons` package script to replace the ICO and PNG variants. This is not a compiler command or automatic build step.
 

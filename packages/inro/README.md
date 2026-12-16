@@ -34,7 +34,7 @@ Omit `my-site` to choose a directory interactively, or use `.` in an empty direc
 
 The starter includes a web manifest and ready-to-use icons. Replace `public/favicon.svg` and run `npm run icons` to refresh the ICO, Apple touch icon and 192/512 px PNGs. Edit `public/manifest.webmanifest` for site identity and `block metadata` in `src/index.pug` for page and social metadata. Set `page.url` and `page.image` to absolute HTTP(S) URLs to include a canonical link and preview image.
 
-Use Space to toggle options and Enter to confirm. Oxlint, Oxfmt, EditorConfig and the Inrō agent skill are selected by default. Lighthouse (requires Chrome) and a 50 kB gzip budget are opt-in. Run the generated `audit` or `size-budget` script after building.
+Use Space to toggle options and Enter to confirm. Oxlint, Oxfmt, EditorConfig and agent files (`AGENTS.md`, the Inrō skill and Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) skill) are selected by default. Lighthouse (requires Chrome) and a 50 kB gzip budget are opt-in. Run the generated `audit` or `size-budget` script after building.
 
 `--yes` accepts defaults without prompts (required without a terminal), including `my-site` if omitted, Git initialization outside an existing worktree and dependency installation. Use `--no-git` or `--no-install` to skip either step. For example, `npx @webdone/inro@latest create landing --yes --no-install --no-git` writes files only. If setup fails, keep the files and retry the failed command rather than running `create` again.
 

@@ -25,6 +25,36 @@ const sources = [
     "tsconfig.json",
 ];
 
+const descriptions: Record<string, string> = {
+    dev: "watch, rebuild and serve with live reload",
+    build: "production build into `dist/`",
+    preview: "serve the built `dist/`",
+    analyze: "report on the built site",
+    icons: "regenerate icons from `public/favicon.svg`",
+    "check-types": "type-check TypeScript",
+    lint: "lint `src/` with Oxlint",
+    format: "format `src/` with Oxfmt",
+    "format:check": "check formatting",
+    audit: "Lighthouse audit (requires Chrome)",
+    "size-budget": "check the gzip size budget",
+};
+
+function agents(scripts: Record<string, string>): string {
+    const names = Object.keys(scripts);
+    return readFileSync(join(root, "templates/features/AGENTS.md"), "utf8")
+        .replace(
+            "{{scripts}}",
+            names.map((key) => `- \`${key}\`: ${descriptions[key] ?? scripts[key]}`).join("\n"),
+        )
+        .replace(
+            "{{checks}}",
+            ["lint", "format:check"]
+                .filter((key) => key in scripts)
+                .map((key) => `, \`${key}\``)
+                .join(""),
+        );
+}
+
 export function generate(dir: string, selected: string[]): void {
     const name = validateTarget(dir);
     const pkg = JSON.parse(readFileSync(join(base, "manifest.json"), "utf8"));
@@ -38,7 +68,7 @@ export function generate(dir: string, selected: string[]): void {
         if (!selected.includes(feature.value)) continue;
         Object.assign(pkg.scripts, feature.scripts);
         Object.assign(pkg.devDependencies, feature.dependencies);
-        if (feature.file) files.set(feature.file[0], join(root, feature.file[1]));
+        for (const [file, source] of feature.files ?? []) files.set(file, join(root, source));
     }
     const written: string[] = [];
     function write(file: string, data: string | Buffer): void {
@@ -52,6 +82,7 @@ export function generate(dir: string, selected: string[]): void {
         for (const asset of ["fonts", "images"])
             mkdirSync(join(dir, "src/assets", asset), { recursive: true });
         write("package.json", JSON.stringify(pkg, null, 4) + "\n");
+        if (selected.includes("skill")) write("AGENTS.md", `# ${name}\n\n` + agents(pkg.scripts));
         write(
             "README.md",
             `# ${name}\n\n` +

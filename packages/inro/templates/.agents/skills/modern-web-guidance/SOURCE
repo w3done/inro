@@ -1,0 +1,3 @@
+Source: https://github.com/GoogleChrome/modern-web-guidance/tree/583b65a74d801452949eee62242c1e432b804b1e/skills/modern-web-guidance
+License: Apache-2.0 (see LICENSE)
+Update: npx skills add GoogleChrome/modern-web-guidance -s modern-web-guidance

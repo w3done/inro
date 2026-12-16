@@ -2,7 +2,7 @@ interface Feature {
     title: string;
     value: string;
     selected: boolean;
-    file?: [string, string];
+    files?: [string, string][];
     scripts?: Record<string, string>;
     dependencies?: Record<string, string>;
 }
@@ -11,7 +11,7 @@ export const features: Feature[] = [
         title: "Oxlint",
         value: "oxlint",
         selected: true,
-        file: [".oxlintrc.json", "templates/features/oxlint.json"],
+        files: [[".oxlintrc.json", "templates/features/oxlint.json"]],
         scripts: { lint: "oxlint src" },
         dependencies: { oxlint: "^1.98.0" },
     },
@@ -19,7 +19,7 @@ export const features: Feature[] = [
         title: "Oxfmt",
         value: "oxfmt",
         selected: true,
-        file: [".oxfmtrc.json", "templates/features/oxfmt.json"],
+        files: [[".oxfmtrc.json", "templates/features/oxfmt.json"]],
         scripts: { format: "oxfmt src", "format:check": "oxfmt --check src" },
         dependencies: { oxfmt: "^0.83.0" },
     },
@@ -27,13 +27,19 @@ export const features: Feature[] = [
         title: "EditorConfig",
         value: "editorconfig",
         selected: true,
-        file: [".editorconfig", "templates/features/editorconfig.txt"],
+        files: [[".editorconfig", "templates/features/editorconfig.txt"]],
     },
     {
-        title: "Inrō agent skill",
+        title: "AGENTS.md and agent skills (Inrō, Modern Web Guidance)",
         value: "skill",
         selected: true,
-        file: [".agents/skills/inro/SKILL.md", "dist/SKILL.md"],
+        files: [
+            [".agents/skills/inro/SKILL.md", "dist/SKILL.md"],
+            ...["SKILL.md", "LICENSE", "SOURCE"].map((file): [string, string] => [
+                `.agents/skills/modern-web-guidance/${file}`,
+                `templates/.agents/skills/modern-web-guidance/${file}`,
+            ]),
+        ],
     },
     {
         title: "Lighthouse (requires Chrome)",
@@ -46,7 +52,7 @@ export const features: Feature[] = [
         title: "Bundle size budget",
         value: "size",
         selected: false,
-        file: [".size-limit.json", "templates/features/size-limit.json"],
+        files: [[".size-limit.json", "templates/features/size-limit.json"]],
         scripts: { "size-budget": "inro analyze --size-budget" },
         dependencies: { "size-limit": "^14.3.0", "@size-limit/file": "^14.3.0" },
     },

@@ -103,11 +103,33 @@ test("optional features compose independently without leaking into later project
                 selection.includes(key),
             );
         }
-        if (selection.includes("skill"))
+        const guidance = ".agents/skills/modern-web-guidance/SKILL.md";
+        for (const file of ["AGENTS.md", guidance, ".agents/skills/modern-web-guidance/LICENSE"])
+            assert.equal(existsSync(join(dir, file)), selection.includes("skill"), file);
+        if (selection.includes("skill")) {
             assert.equal(
                 read(dir, features.skill),
                 read(join(import.meta.dirname, "../../.."), features.skill),
             );
+            assert.equal(
+                read(dir, guidance),
+                read(join(import.meta.dirname, "../templates"), guidance),
+            );
+            const agents = read(dir, "AGENTS.md");
+            assert.match(agents, /modern-web-guidance/);
+            assert.doesNotMatch(agents, /\{\{/);
+            for (const script of [
+                "dev",
+                "build",
+                "check-types",
+                "lint",
+                "format:check",
+                "audit",
+                "size-budget",
+            ])
+                assert.equal(agents.includes("- `" + script + "`:"), script in pkg.scripts, script);
+            assert.equal(agents.includes(", `lint`"), "lint" in pkg.scripts);
+        }
     }
 });
 
@@ -183,7 +205,12 @@ test("create CLI, noninteractive safeguards, defaults and current directory", (t
     assert.ok(pkg.scripts.lint && pkg.scripts.format);
     assert.ok(!pkg.scripts.audit && !pkg.scripts["size-budget"]);
     for (const path of [".git", "node_modules"]) assert.ok(!existsSync(join(dir, path)));
-    for (const path of [".editorconfig", ".agents/skills/inro/SKILL.md"])
+    for (const path of [
+        ".editorconfig",
+        "AGENTS.md",
+        ".agents/skills/inro/SKILL.md",
+        ".agents/skills/modern-web-guidance/SKILL.md",
+    ])
         assert.ok(existsSync(join(dir, path)));
     const empty = temporary(t);
     assert.equal(invoke(empty, ["create", ".", ...flags]).status, 0);
