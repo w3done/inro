@@ -8,7 +8,7 @@
                 ".env*",
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/tsconfig.json",
-                "$TURBO_ROOT$/.agents/skills/landpack/SKILL.md"
+                "$TURBO_ROOT$/.agents/skills/inro/SKILL.md"
             ],
             "outputs": ["dist/**", "build/**"]
         },

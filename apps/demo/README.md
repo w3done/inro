@@ -1,6 +1,6 @@
 # Riga on Foot
 
-This private workspace is a working example of a [Landpack](../../README.md) site. It uses the installed CLI, just like a separate project. The walking guide combines Pug templates, CSS, a JavaScript entry, TypeScript interactions and local illustrations.
+This private workspace is a working example of a [Inrō](../../README.md) site. It uses the installed CLI, just like a separate project. The walking guide combines Pug templates, CSS, a JavaScript entry, TypeScript interactions and local illustrations.
 
 From the **repository root**, run `npm ci`, then `npm run dev`. Open the URL printed after `Watching:`. Edit [the page](src/index.pug) or [a route stop](src/route.pug) and save to reload.
 

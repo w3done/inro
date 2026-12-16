@@ -1,0 +1,14 @@
+{
+    "private": true,
+    "type": "module",
+    "engines": { "node": ">=24" },
+    "scripts": {
+        "dev": "inro dev",
+        "build": "inro build",
+        "preview": "inro preview",
+        "analyze": "inro analyze",
+        "icons": "node scripts/icons.mjs",
+        "check-types": "tsc --noEmit"
+    },
+    "devDependencies": { "sharp": "^0.35.6", "typescript": "^7.0.2" }
+}

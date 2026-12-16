@@ -4,18 +4,18 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "landpack build --offline",
-        "dev": "landpack dev",
-        "preview": "landpack preview",
+        "build": "inro build --offline",
+        "dev": "inro dev",
+        "preview": "inro preview",
         "test": "node --test test/demo.test.mjs",
         "check-types": "tsc --noEmit",
         "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
-        "analyze": "landpack analyze",
-        "budget": "landpack analyze --budget --size-budget"
+        "analyze": "inro analyze",
+        "budget": "inro analyze --budget --size-budget"
     },
     "devDependencies": {
         "@types/node": "^24",
-        "@webdone/landpack": "*",
+        "@webdone/inro": "*",
         "typescript": "^7.0.2"
     }
 }

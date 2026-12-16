@@ -8,11 +8,11 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 test("npm tarball builds a standalone site outside the workspaces", async (t) => {
-    const cwd = await mkdtemp(join(tmpdir(), "landpack-consumer-"));
+    const cwd = await mkdtemp(join(tmpdir(), "inro-consumer-"));
     t.after(() => rm(cwd, { recursive: true, force: true }));
-    await run("npm", ["pack", "-w", "@webdone/landpack", "--pack-destination", cwd]);
+    await run("npm", ["pack", "-w", "@webdone/inro", "--pack-destination", cwd]);
     const [tarball] = await readdir(cwd);
-    assert.match(tarball, /^webdone-landpack-.*\.tgz$/);
+    assert.match(tarball, /^webdone-inro-.*\.tgz$/);
     await writeFile(join(cwd, "package.json"), JSON.stringify({ private: true, type: "module" }));
     await run("npm", ["install", "--no-fund", "--no-audit", "./" + tarball], { cwd });
     await run(
@@ -20,7 +20,7 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
         [
             "--input-type=module",
             "-e",
-            `import {build} from '@webdone/landpack'; if(typeof build!=='function') process.exit(1)`,
+            `import {build} from '@webdone/inro'; if(typeof build!=='function') process.exit(1)`,
         ],
         { cwd },
     );
@@ -31,17 +31,22 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
         join(cwd, "contacts.html"),
         "<h1>Contact</h1><script>window.result = window.input?.value</script>",
     );
-    await run(join(cwd, "node_modules/.bin/landpack"), ["build", "--fast", "--flat"], { cwd });
+    await run(join(cwd, "node_modules/.bin/inro"), ["build", "--fast", "--flat"], { cwd });
     const contacts = await readFile(join(cwd, "dist/contacts.html"), "utf8");
     assert.match(contacts, /<h1>Contact<\/h1>/);
     assert.match(contacts, /window\.result/);
     assert.doesNotMatch(contacts, /\?\./);
     assert.match(await readFile(join(cwd, "dist/index.html"), "utf8"), /<h1>Installed<\/h1>/);
-    const installed = join(cwd, "node_modules/@webdone/landpack");
+    const installed = join(cwd, "node_modules/@webdone/inro");
     const compiler = JSON.parse(await readFile(join(installed, "package.json"), "utf8"));
+    assert.equal(compiler.name, "@webdone/inro");
+    assert.deepEqual(compiler.bin, { inro: "bin/inro.js" });
+    const binary = join(cwd, "node_modules/.bin/inro");
+    assert.equal((await run(binary, ["--version"], { cwd })).stdout.trim(), compiler.version);
+    assert.match((await run(binary, ["--help"], { cwd })).stdout, /Usage: inro /);
     for (const entry of ["main", "module", "types"])
         assert.ok((await readFile(join(installed, compiler[entry]))).length);
-    const site = await mkdtemp(join(tmpdir(), "landpack-starter-"));
+    const site = await mkdtemp(join(tmpdir(), "inro-starter-"));
     t.after(() => rm(site, { recursive: true, force: true }));
     // Feed the real wizard a selection without exposing test-only CLI switches.
     const inject = `import {createRequire} from 'node:module';process.stdin.isTTY=true;createRequire(process.argv[1])('prompts').inject([['oxlint','oxfmt','editorconfig','skill','lighthouse','size']]);`;
@@ -50,7 +55,7 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
         [
             "--import",
             "data:text/javascript," + encodeURIComponent(inject),
-            join(installed, "bin/landpack.js"),
+            join(installed, "bin/inro.js"),
             "create",
             ".",
             "--no-install",
@@ -60,12 +65,11 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
     );
     const file = join(site, "package.json");
     const pkg = JSON.parse(await readFile(file, "utf8"));
-    assert.equal(pkg.devDependencies["@webdone/landpack"], compiler.version);
-    assert.match(
-        await readFile(join(site, ".agents/skills/landpack/SKILL.md"), "utf8"),
-        /Landpack/,
-    );
-    pkg.devDependencies["@webdone/landpack"] = "file:" + join(cwd, tarball);
+    assert.equal(pkg.devDependencies["@webdone/inro"], compiler.version);
+    assert.match(await readFile(join(site, ".agents/skills/inro/SKILL.md"), "utf8"), /Inrō/);
+    assert.equal(pkg.scripts.dev, "inro dev");
+    assert.equal(pkg.scripts.build, "inro build");
+    pkg.devDependencies["@webdone/inro"] = "file:" + join(cwd, tarball);
     await writeFile(file, JSON.stringify(pkg));
     await run("npm", ["install", "--no-fund", "--no-audit"], { cwd: site });
     // The starter entry is intentionally empty. Exercise a real consumer edit before bundling.

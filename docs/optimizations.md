@@ -1,10 +1,10 @@
-# What Landpack optimizes
+# What Inrō optimizes
 
-[Back to Landpack](../packages/landpack/README.md) · [Deployment](deployment.md)
+[Back to Inrō](../packages/inro/README.md) · [Deployment](deployment.md)
 
-`landpack build` applies everything below. `landpack dev` skips it unless a section says otherwise. Sections marked **Chromium** need a local browser (`npx playwright install chromium --only-shell`); `--fast` and machines without one skip them. Sections marked with a flag are opt-in.
+`inro build` applies everything below. `inro dev` skips it unless a section says otherwise. Sections marked **Chromium** need a local browser (`npx playwright install chromium --only-shell`); `--fast` and machines without one skip them. Sections marked with a flag are opt-in.
 
-Each section lists what Landpack changes and links to background reading. Snippets show typical output, shortened.
+Each section lists what Inrō changes and links to background reading. Snippets show typical output, shortened.
 
 - [Scripts](#scripts) · [Styles](#styles) · [HTML](#html)
 - [Images](#images) · [Embeds and video](#embeds-and-video) · [Fonts](#fonts)
@@ -13,7 +13,7 @@ Each section lists what Landpack changes and links to background reading. Snippe
 
 ## Scripts
 
-**Bundling and minification.** esbuild bundles each local `<script src>` for ES2022 by default, minifies it and replaces `process.env.NODE_ENV`. TypeScript is transpiled, not type-checked. A [project Browserslist configuration](../packages/landpack/README.md#choose-browser-targets) overrides the script and CSS defaults, including for eligible inline blocks.
+**Bundling and minification.** esbuild bundles each local `<script src>` for ES2022 by default, minifies it and replaces `process.env.NODE_ENV`. TypeScript is transpiled, not type-checked. A [project Browserslist configuration](../packages/inro/README.md#choose-browser-targets) overrides the script and CSS defaults, including for eligible inline blocks.
 
 **Shared chunks.** Module scripts from every page are bundled together with code splitting. Code imported by several pages lands in one shared chunk, a dynamic `import()` becomes a separate file loaded on demand, and each page preloads the chunks its entry imports statically:
 
@@ -32,7 +32,7 @@ Classic scripts can't share chunks and stay one file each. Read: [code splitting
 
 **Inlining.** Small stylesheets share an 8 KiB budget and become `<style>` blocks, saving a render-blocking request.
 
-**Critical CSS (Chromium).** For one large stylesheet, Landpack inlines the rules seen in measured viewports and loads the full sheet without blocking render:
+**Critical CSS (Chromium).** For one large stylesheet, Inrō inlines the rules seen in measured viewports and loads the full sheet without blocking render:
 
 ```html
 <style>h1{color:#123456}…</style>
@@ -53,7 +53,7 @@ Whitespace, comments, redundant attributes and quotes are removed. Content-hashe
 
 ## Images
 
-**Formats and sizes.** A local, non-animated JPEG or PNG in a plain `<img>` gets AVIF and WebP sources in a `<picture>`, keeping the original as fallback. Widths come from measured layouts (Chromium) or 480/768/1280/1920 without a browser. Landpack never upscales. Authored `<picture>`, `srcset` and `sizes` are kept.
+**Formats and sizes.** A local, non-animated JPEG or PNG in a plain `<img>` gets AVIF and WebP sources in a `<picture>`, keeping the original as fallback. Widths come from measured layouts (Chromium) or 480/768/1280/1920 without a browser. Inrō never upscales. Authored `<picture>`, `srcset` and `sizes` are kept.
 
 ```html
 <picture>
@@ -83,7 +83,7 @@ Read: [responsive images](https://web.dev/articles/serve-responsive-images), [AV
 
 Read: [`image-set()`](https://developer.mozilla.org/en-US/docs/Web/CSS/image/image-set).
 
-**Loading priority (Chromium).** Landpack measures the page at 390 and 1440 px, plus 480 and 768 px when it has images, without running its scripts. Then:
+**Loading priority (Chromium).** Inrō measures the page at 390 and 1440 px, plus 480 and 768 px when it has images, without running its scripts. Then:
 
 | Finding                                          | Change                                                          |
 | ------------------------------------------------ | --------------------------------------------------------------- |
@@ -111,7 +111,7 @@ Read: [lazy-load iframes](https://web.dev/articles/iframe-lazy-loading), [lazy-l
 
 **Preload (Chromium).** When the LCP is text in a single local WOFF2 face, that face is preloaded.
 
-**`font-display` check.** The build warns about `@font-face` rules without `font-display`, which can hide text for up to 3 seconds. Landpack doesn't add it for you, because it changes how text renders. Read: [`font-display`](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display), [font best practices](https://web.dev/articles/font-best-practices).
+**`font-display` check.** The build warns about `@font-face` rules without `font-display`, which can hide text for up to 3 seconds. Inrō doesn't add it for you, because it changes how text renders. Read: [`font-display`](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display), [font best practices](https://web.dev/articles/font-best-practices).
 
 **`--font-fallbacks`.** Reads the metrics of local font files and adds a local fallback face scaled to match, so text keeps its size and line breaks when the web font arrives. Arial is used for sans-serif stacks, Times New Roman for serif and Courier New for monospace:
 
@@ -143,7 +143,7 @@ Pages discovered through links get speculation rules that prefetch them when a v
 </script>
 ```
 
-The rules list only Landpack's own pages, never `/*`, so sites hosted in a subdirectory don't prefetch other paths. They are skipped on pages with a CSP `<meta>`, a `<base href>` or existing rules. Browsers without support ignore them. Read: [speculation rules](https://developer.chrome.com/docs/web-platform/prerender-pages), [MDN reference](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/speculationrules).
+The rules list only Inrō's own pages, never `/*`, so sites hosted in a subdirectory don't prefetch other paths. They are skipped on pages with a CSP `<meta>`, a `<base href>` or existing rules. Browsers without support ignore them. Read: [speculation rules](https://developer.chrome.com/docs/web-platform/prerender-pages), [MDN reference](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/speculationrules).
 
 ## Third-party origins
 
@@ -160,7 +160,7 @@ Read: [preconnect and dns-prefetch](https://web.dev/articles/preconnect-and-dns-
 
 **Precompression.** Text files (`html`, `css`, `js`, `mjs`, `svg`, `json`, `webmanifest`, `txt`, `xml`, `ico`, `wasm`) get Brotli (quality 11) and gzip (level 9) copies next to the original. A copy that isn't smaller is skipped. Disable with `--no-compress` if your host compresses itself. Read: [text compression](https://web.dev/articles/reduce-network-payloads-using-text-compression).
 
-**Fingerprinted names.** Every file Landpack emits to `assets/` has a content hash in its name (`walk.012345abcdef.js`, or `home.GCJSQ4RC.js` for module chunks), so it can be cached for a year. `landpack preview` sends a year-long `immutable` policy only for names with such a hash.
+**Fingerprinted names.** Every file Inrō emits to `assets/` has a content hash in its name (`walk.012345abcdef.js`, or `home.GCJSQ4RC.js` for module chunks), so it can be cached for a year. `inro preview` sends a year-long `immutable` policy only for names with such a hash.
 
 **`--headers`.** Writes a `_headers` file for Netlify and Cloudflare Pages:
 
@@ -169,7 +169,7 @@ Read: [preconnect and dns-prefetch](https://web.dev/articles/preconnect-and-dns-
   Cache-Control: public, max-age=31536000, immutable
 ```
 
-Pages keep the host's revalidating default. Landpack never sends `no-store`, which would also exclude pages from the back/forward cache. The rule assumes the site is deployed at the domain root. The build fails if `public/_headers` exists, or if `public/assets/` would mix unhashed files into the cached directory. Read: [HTTP cache](https://web.dev/articles/http-cache), [back/forward cache](https://web.dev/articles/bfcache), [Netlify headers](https://docs.netlify.com/manage/routing/headers/), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/).
+Pages keep the host's revalidating default. Inrō never sends `no-store`, which would also exclude pages from the back/forward cache. The rule assumes the site is deployed at the domain root. The build fails if `public/_headers` exists, or if `public/assets/` would mix unhashed files into the cached directory. Read: [HTTP cache](https://web.dev/articles/http-cache), [back/forward cache](https://web.dev/articles/bfcache), [Netlify headers](https://docs.netlify.com/manage/routing/headers/), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/).
 
 ## Offline
 
