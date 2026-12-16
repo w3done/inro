@@ -1,5 +1,11 @@
 # @webdone/landpack
 
+## 1.3.0
+
+### Minor Changes
+
+- 70ad716: Use the project's Browserslist configuration for bundled and inline CSS and JavaScript in development and production. Projects without configuration keep the existing targets.
+
 ## 1.2.0
 
 ### Minor Changes
