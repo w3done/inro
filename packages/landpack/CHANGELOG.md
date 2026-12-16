@@ -1,5 +1,11 @@
 # @webdone/landpack
 
+## 1.4.0
+
+### Minor Changes
+
+- d469f80: Add `landpack create` to scaffold a Pug, TypeScript and CSS site with optional development tools, Git initialization and workspace-aware dependency installation. The starter includes shared social metadata, a web manifest and a complete icon set you can regenerate from `public/favicon.svg` with `npm run icons`.
+
 ## 1.3.0
 
 ### Minor Changes
