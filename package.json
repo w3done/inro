@@ -18,7 +18,7 @@
         "test": "turbo test",
         "check-types": "turbo check-types",
         "changeset": "changeset",
-        "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund && oxfmt --write packages/inro/package.json packages/inro/CHANGELOG.md",
+        "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
         "publish-packages": "npm run build && changeset publish",
         "prepare": "[ -n \"$CI\" ] || lefthook install",
         "preview": "turbo preview --ui=tui",
