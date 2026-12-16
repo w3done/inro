@@ -1,20 +1,23 @@
 # Dependencies
-node_modules
+node_modules/
 
 # Local env files
+.env
 .env.local
 .env.*.local
 
 # Testing
-coverage
+coverage/
 
-# Turbo
-.turbo
+# Cache
+.cache/
+.turbo/
+.inro-*/
 
 # Build outputs
-dist
-build
-out
+dist/
+build/
+out/
 
 # Debug
 *.log
@@ -23,7 +26,5 @@ out
 .DS_Store
 *.pem
 
-.cache/
-.parcel-cache/
-.env
-.inro-*/
+# AI
+docs/superpowers/
