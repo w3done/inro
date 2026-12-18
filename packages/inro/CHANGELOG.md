@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.2.2
+
+### Patch Changes
+
+- 2cbbfc7: Explain why Chromium failed to launch in the layout analysis warning, and warn and retry only once per build instead of once per page.
+
 ## 1.2.1
 
 ### Patch Changes
