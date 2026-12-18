@@ -61,7 +61,7 @@ Run these via the local binary, e.g. `npx --no-install inro build --offline`. Wi
 | --- | --- |
 | Edit | `inro dev` watches and reloads. Read the actual URL (normally port 3001). It skips responsive encoding, browser measurements, compression and offline injection. |
 | Produce output | Stop the watcher first. `inro build` writes `dist/index.html` and any assets. Don't edit generated files. |
-| Skip Chromium | `build --fast` still bundles, optimizes images and compresses. For browser measurements, install `npx playwright install chromium --only-shell` if approved, then rebuild normally. |
+| Skip Chromium | `build --fast` still bundles, optimizes images and compresses. For browser measurements, install `npx playwright install chromium --only-shell` if approved (add `--with-deps` on a bare Linux CI host), then rebuild normally. A `Chromium unavailable (<reason>)` warning names the launch failure. |
 | Investigate cache | `build --no-cache` bypasses responsive image cache reads and writes. It doesn't clear `.cache/inro/` or a task runner's cache. |
 | Choose compression | `build --compress` is the default. Use `build --no-compress` if the host handles it. `.br` and `.gz` need HTTP negotiation. |
 | Enable offline | `build --offline` adds `service.js`. Check HTTPS or localhost, worker scope, existing registrations and public files first. Removing the flag won't retire an installed worker. |

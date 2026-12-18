@@ -328,7 +328,7 @@ Here the image should actually occupy 480 CSS pixels on wide screens and 90% of 
 
 **Browser measurements.** With Chromium available, Inrō samples mobile and desktop layouts without running page scripts or loading third-party requests. It uses those measurements to choose image widths, prioritize a likely Largest Contentful Paint (LCP) image or preload a CSS background LCP, defer offscreen images, iframes and sized videos, deprioritize hidden images and sometimes preload a font. For a single eligible large stylesheet, it may inline observed rules while keeping the full sheet for later interactions. CSS coverage is not an exact measurement of what's above the fold.
 
-Install a known browser with `npx playwright install chromium --only-shell`. Without one, the compiler still builds using fallback image widths. Check layouts that change after JavaScript runs in a real browser.
+Install a known browser with `npx playwright install chromium --only-shell`; on a bare Linux CI host add `--with-deps` to install its system libraries. Without a browser, the compiler still builds using fallback image widths and warns once with Playwright's reason. Check layouts that change after JavaScript runs in a real browser.
 
 **Pages and origins.** Linked pages get speculation rules that prefetch them on hover. Up to three `preconnect` hints open connections to render-blocking third-party origins. Neither needs a browser.
 
@@ -367,13 +367,13 @@ console.log(`Upload the contents of ${output}`);
 
 ## Troubleshooting
 
-| Symptom                                  | Check                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The wrong page is built                  | Working directory and [entry precedence](#how-inrō-finds-your-files). A Pug file shadows HTML. |
-| A linked page is missing                 | The link is in rendered markup, relative to the source page, and matches exactly one source.   |
-| Images get only fallback widths          | Chromium is installed (`npx playwright install chromium --only-shell`) and `--fast` is off.    |
-| Production features are missing in `dev` | Expected: run `inro build` and `inro preview`.                                                 |
-| Nested URLs 404 on the host              | The host doesn't serve directory indexes; rebuild with `--flat`.                               |
+| Symptom                                  | Check                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The wrong page is built                  | Working directory and [entry precedence](#how-inrō-finds-your-files). A Pug file shadows HTML.                                                                                |
+| A linked page is missing                 | The link is in rendered markup, relative to the source page, and matches exactly one source.                                                                                  |
+| Images get only fallback widths          | The reason in the `Chromium unavailable` warning. Chromium is installed (`npx playwright install chromium --only-shell`, plus `--with-deps` on Linux CI) and `--fast` is off. |
+| Production features are missing in `dev` | Expected: run `inro build` and `inro preview`.                                                                                                                                |
+| Nested URLs 404 on the host              | The host doesn't serve directory indexes; rebuild with `--flat`.                                                                                                              |
 
 More fixes, cache headers and hosting notes are in the [deployment guide](https://github.com/w3done/inro/blob/master/docs/deployment.md#troubleshooting).
 

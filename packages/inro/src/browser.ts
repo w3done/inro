@@ -6,7 +6,21 @@ import type { CheerioAPI } from "cheerio";
 
 type Coverage = Map<string, { start: number; end: number }[]>;
 
-async function launch(hostname: string) {
+/** The first line of a Playwright launch error, without its ASCII box or final period. */
+export function launchFailure(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error);
+    const line = message
+        .replace(/^browserType\.launch:/, "")
+        .split("\n")
+        .map((text) => text.replace(/[╔╗╚╝║═]/g, "").trim())
+        .find(Boolean);
+    return line?.replace(/\.$/, "") ?? "unknown error";
+}
+
+// One failed launch is enough to skip analysis for the rest of the process.
+let unavailable: string | undefined;
+
+async function launch(hostname: string): Promise<{ browser: Browser } | { error: unknown }> {
     // Playwright's headless shell, full Chromium, then a system Chrome install.
     const system = [
         "/usr/bin/chromium",
@@ -19,19 +33,24 @@ async function launch(hostname: string) {
         { channel: "chrome" },
         ...(system ? [{ executablePath: system }] : []),
     ];
+    let first: unknown;
     for (const option of options) {
         try {
-            return await chromium.launch({
+            const browser = await chromium.launch({
                 ...option,
                 args: [
                     "--disable-background-networking",
                     `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${hostname}`,
                 ],
             });
-        } catch {
-            // A machine may have only one of these installations.
+            return { browser };
+        } catch (error) {
+            // A machine may have only one of these installations. The headless
+            // shell is what `playwright install` provides, so its reason matters most.
+            first ??= error;
         }
     }
+    return { error: first };
 }
 
 async function measure(
@@ -211,13 +230,16 @@ export async function analyze(
         throw new Error("Browser analysis requires a loopback HTTP server");
     }
     target.hash = "";
-    const browser = await launch(target.hostname);
-    if (!browser) {
+    if (unavailable) return widths;
+    const launched = await launch(target.hostname);
+    if (!("browser" in launched)) {
+        unavailable = launchFailure(launched.error);
         console.warn(
-            "Skipping layout analysis: Chromium unavailable. Run `npx playwright install chromium`.",
+            `Skipping layout analysis: Chromium unavailable (${unavailable}). Run \`npx playwright install chromium --only-shell\`; on Linux CI add \`--with-deps\`.`,
         );
         return widths;
     }
+    const { browser } = launched;
     try {
         const html = $.html();
         const coverage: Coverage | undefined = onCSS && new Map();
