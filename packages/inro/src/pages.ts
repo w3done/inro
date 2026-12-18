@@ -1,8 +1,11 @@
 import { load } from "cheerio";
 import { realpathSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import pug from "pug";
+
+import { pugConfig } from "./pug-config.js";
 
 import type { CheerioAPI } from "cheerio";
 
@@ -19,10 +22,16 @@ function route(path: string) {
     return path.replace(/\.(pug|html)$/, "").replace(/(^|\/)index$/, "");
 }
 
+export function outputPath(path: string): string {
+    return path
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/")
+        .replace(/(^|\/)index\.html$/, "$1");
+}
+
 function pageUrl(from: string, to: string, absolute: boolean) {
-    const path = absolute ? to : posix.relative(posix.dirname(from), to);
-    const encoded = path.split("/").map(encodeURIComponent).join("/");
-    const url = encoded.replace(/(^|\/)index\.html$/, "$1");
+    const url = outputPath(absolute ? to : posix.relative(posix.dirname(from), to));
     return absolute ? "/" + url : url || "./";
 }
 
@@ -61,9 +70,15 @@ export async function* pages(
         routes.set(name, output);
         return output;
     }
+    let config: Record<string, unknown> | undefined;
     for (const [output, file] of queue) {
         const html = file.endsWith(".pug")
-            ? pug.renderFile(file, { basedir: source })
+            ? pug.renderFile(file, {
+                  ...(config ??= await pugConfig(projectRoot)),
+                  basedir: source,
+                  require: createRequire(file),
+                  cache: false,
+              })
             : await readFile(file, "utf8");
         const $ = load(html);
         const dir = relative(source, dirname(file)).split(sep).join("/");

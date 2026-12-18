@@ -82,6 +82,18 @@ test(
         await page.getByText("Recovered", { exact: true }).waitFor();
         assert.equal(navigations, 3);
         assert.equal(output.match(/dist\/index\.html/g)?.length, 3);
+        const config = join(root, "pug.config.ts");
+        const configure = (label) =>
+            writeFile(
+                config,
+                `export default { plugins: [{ preLex: (text: string) => text.replace("Recovered", "${label}") }] }`,
+            );
+        await configure("Configured");
+        await page.getByText("Configured", { exact: true }).waitFor();
+        await configure("Updated");
+        await page.getByText("Updated", { exact: true }).waitFor();
+        await rm(config);
+        await page.getByText("Recovered", { exact: true }).waitFor();
         const dist = join(root, "dist");
         const html = await readFile(join(dist, "index.html"), "utf8");
         assert.doesNotMatch(html, /EventSource|<script/);

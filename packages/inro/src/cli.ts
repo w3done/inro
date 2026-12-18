@@ -26,12 +26,16 @@ for (const action of actions) {
         command
             .addHelpText(
                 "after",
-                "\nBrowser targets: .browserslistrc or browserslist in package.json.",
+                "\nBrowser targets: .browserslistrc or browserslist in package.json.\nPug options and plugins: optional pug.config.ts in the project root.",
             )
             .option("--flat", "Emit linked pages as name.html instead of name/index.html");
     if (action.name === "build")
         command
             .option("--offline", "Precache the built site with a service worker")
+            .option(
+                "--sitemap <url>",
+                "Write sitemap.xml for indexable pages under the public base URL",
+            )
             .option("--no-cache", "Bypass the responsive image cache")
             .option("--fast", "Skip browser analysis")
             .option("--subset-fonts", "Subset local WOFF2 fonts with pyftsubset")

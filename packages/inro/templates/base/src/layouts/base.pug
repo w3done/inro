@@ -1,5 +1,5 @@
 -
-  const fs = process.getBuiltinModule('node:fs')
+  const fs = require('node:fs')
   const site = JSON.parse(fs.readFileSync(`${basedir}/../public/manifest.webmanifest`, 'utf8'))
   const page = { title: site.name, description: '', url: '', image: '' }
   const isWebUrl = value => /^https?:\/\/[^/\\\s?#]/i.test(value) && URL.canParse(value)

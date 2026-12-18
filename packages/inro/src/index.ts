@@ -14,6 +14,7 @@ import { injectRegistration, writeWorker } from "./offline.js";
 import { pages } from "./pages.js";
 import { preconnect } from "./preconnect.js";
 import { serve } from "./server.js";
+import { writeSitemap } from "./sitemap.js";
 import { speculate } from "./speculation.js";
 import { browserTargets, defaultTargets } from "./targets.js";
 
@@ -30,6 +31,8 @@ export interface BuildOptions {
     fontFallbacks?: boolean;
     /** Write a Netlify/Cloudflare Pages `_headers` file. */
     headers?: boolean;
+    /** Public HTTP(S) base URL for generating sitemap.xml. */
+    sitemap?: string;
     offline?: boolean;
     dev?: boolean;
 }
@@ -176,6 +179,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         for (const target of new Set(fallbacks.values())) fallbacks.delete(target);
         if (options.offline) await writeWorker(out, fallbacks);
         // After the worker, which would otherwise precache a file hosts don't serve.
+        if (options.sitemap !== undefined) await writeSitemap(out, options.sitemap, documents);
         if (options.headers) await writeHeaders(out, publicDir);
         const br = !options.dev && options.compress !== false ? await compress(out) : undefined;
         // Never discard the last successful build on a compiler error.

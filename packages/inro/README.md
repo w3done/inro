@@ -187,6 +187,36 @@ Alternatively, set `"browserslist": ["baseline widely available"]` in `package.j
 
 Targets affect linked CSS, classic and module scripts, and eligible inline blocks. Each compiler supports a different set of browsers. A query with no supported JavaScript browser fails the build. Inrō doesn't add runtime polyfills, convert modules to classic scripts or rewrite files in `public/`.
 
+## Configure Pug plugins
+
+Place an optional `pug.config.ts` beside the site's `package.json`. Export a Pug options object. For example, this plugin replaces a placeholder before Pug tokenizes the template.
+
+```ts
+export default {
+    plugins: [
+        {
+            preLex(source: string) {
+                return source.replaceAll("__SITE_NAME__", "WebDone");
+            },
+        },
+    ],
+};
+```
+
+You can also import plugin objects from your project's dependencies or call plugin factories in the config. Inrō passes the options to every Pug page, including linked pages, before discovering links. HTML-only sites skip config loading. Inrō controls `filename`, `basedir`, `require` and `cache`.
+
+Use one config per project root (`build({ root })` for the API). Node loads `.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs` using its native module rules. Use erasable TypeScript syntax and explicit extensions for relative imports. CommonJS configs can use `module.exports`. Only load trusted configs and plugins. The dev server picks up edits to the config itself. Restart it after editing an imported plugin module because Node caches imports.
+
+## Load data in Pug
+
+Pug templates can use Node’s `require` at build time for built-ins and project dependencies. Relative paths resolve from the page being rendered, even inside layouts and includes. Use `basedir` for paths shared across pages. Node caches required modules, so use `require('node:fs').readFileSync(...)` for data that changes during development.
+
+```pug
+- const { readFileSync } = require('node:fs')
+- const site = JSON.parse(readFileSync(basedir + '/../public/manifest.webmanifest', 'utf8'))
+title= site.name
+```
+
 ## Add a page by linking to it
 
 Add `<a href="./contacts">Contact us</a>` to the home page. Create **either** `src/contacts.pug` **or** `src/contacts/index.pug`. No route list is needed. HTML sources work the same way. Inrō follows local anchors in rendered markup recursively, so the contacts page can link to another page or back home. Cycles are fine. Unlinked templates are not published as separate pages.
@@ -231,9 +261,14 @@ Use `npx inro` for the interactive picker, or specify a command in scripts and C
 | `--offline`                    | Off      | Generate `service.js` and register it after page load. Requires HTTPS or localhost.                              |
 | `--subset-fonts`               | Off      | Use `pyftsubset` to trim local WOFF2 fonts referenced by linked CSS. Check licensing and dynamic content first.  |
 | `--font-fallbacks`             | Off      | Add metric-adjusted local fallback faces for local web fonts to reduce layout shift while they load.             |
+| `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                 |
 | `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages. Assumes a root deploy. |
 | `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                         |
 | `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                             |
+
+Run `npx inro build --sitemap https://example.com/docs/` or call `build({ sitemap: "https://example.com/docs/" })` to generate `dist/sitemap.xml`. The base must be an HTTP(S) URL without credentials, query or fragment. This option only sets the sitemap base. It does not rewrite root-relative links.
+
+Inrō lists each built page once using its output path, including `--flat` when enabled. It skips pages with a robots meta directive of `noindex` or `none` and pages whose canonical URL differs from their output URL. With no eligible pages it warns and omits the file. A conflicting `public/sitemap.xml` fails the build. For sites exceeding the [single sitemap limits](https://www.sitemaps.org/protocol.html), supply your own sitemap index in `public/` and omit the flag.
 
 Options can be combined. For example, `npx inro build --offline --no-compress` suits an offline-capable site behind a CDN that compresses responses itself. Removing `--offline` later does not unregister a worker already installed on visitors' devices; see [offline behavior](https://github.com/w3done/inro/blob/master/docs/deployment.md#offline-behavior).
 
@@ -324,6 +359,7 @@ console.log(`Upload the contents of ${output}`);
 | `offline`       | `false`           | `--offline`        |
 | `subsetFonts`   | `false`           | `--subset-fonts`   |
 | `fontFallbacks` | `false`           | `--font-fallbacks` |
+| `sitemap`       | Unset             | `--sitemap <url>`  |
 | `headers`       | `false`           | `--headers`        |
 | `dev`           | `false`           | —                  |
 

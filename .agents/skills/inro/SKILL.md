@@ -43,6 +43,10 @@ For a new minimal site, an `index.html` containing the following works without a
 - Keep bundled files under the entry directory. Use project-level `public/` for exact paths such as `/favicon.svg`. Its contents ship unchanged. Never place secrets there. Remote resources remain remote.
 - Give ordinary local JPEG/PNG images meaningful `alt` text and accurate `sizes` based on CSS. Let Inrō generate responsive sources. Preserve authored `picture` and `srcset` when art direction matters. Don't upscale an insufficient original.
 
+Pug templates can use Node’s `require` at build time for built-ins and project dependencies. Relative paths resolve from the page being rendered, even inside layouts and includes. Use `basedir` for paths shared across pages. Node caches required modules, so use `require('node:fs').readFileSync(...)` for data that changes during development.
+
+For Pug plugins or filters, use a single project-root `pug.config.ts` with a default export of Pug options. Import plugin objects from project dependencies and put them in `plugins`. Leave `filename`, `basedir`, `require` and `cache` to Inrō. Restart dev after changing imported plugin modules.
+
 ## Add linked pages
 
 - Link `<a href="./contacts">Contact</a>` to either `contacts.pug` or `contacts/index.pug` beside the home entry, not both. HTML works too. Resolve relative links and assets from each source page. Avoid `<base href>` and JavaScript-only navigation for discovery.
@@ -68,6 +72,8 @@ Run these via the local binary, e.g. `npx --no-install inro build --offline`. Wi
 | Audit | `analyze --lighthouse` needs Chrome and `lighthouse` installed in the project (optional peer, `npm install -D lighthouse`). `analyze --budget` runs the same two profiles and fails below 95 in any category. Only audit trusted pages: scripts run and can contact third parties. `analyze --size-budget` checks `.size-limit.json` (or package.json `size-limit`) with the optional `size-limit` and `@size-limit/file` peers; no browser needed. |
 
 For automation, `import { build } from "@webdone/inro"` and `await build({ root: "./site", offline: true })` return the absolute output path. `cache` and `compress` default on; `dev`, `fast`, `flat`, `offline`, `subsetFonts`, `fontFallbacks` and `headers` default off. `dev: true` builds once without a watcher.
+
+For a sitemap, pass `build --sitemap https://example.com/` or `build({ sitemap: 'https://example.com/' })` with the actual public base URL. Omit the option for a hand-authored `public/sitemap.xml`. Only linked, indexable pages and the eligible home page are listed. Check robots and canonical metadata if pages are missing.
 
 ## Verify before handing off
 

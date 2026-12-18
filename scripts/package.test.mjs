@@ -24,14 +24,27 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
         ],
         { cwd },
     );
-    await writeFile(join(cwd, "index.pug"), "doctype html\nhtml\n  body\n    h1 Installed\n");
+    await writeFile(
+        join(cwd, "pug.config.ts"),
+        'export default { plugins: [{ preLex: (source: string) => source.replace("TITLE", "Installed") }] }',
+    );
+    await writeFile(join(cwd, "index.pug"), "doctype html\nhtml\n  body\n    h1 TITLE\n");
     await writeFile(join(cwd, "index.pug"), '    a(href="./contacts") Contact\n', { flag: "a" });
     await writeFile(join(cwd, ".browserslistrc"), "safari 12");
     await writeFile(
         join(cwd, "contacts.html"),
         "<h1>Contact</h1><script>window.result = window.input?.value</script>",
     );
-    await run(join(cwd, "node_modules/.bin/inro"), ["build", "--fast", "--flat"], { cwd });
+    await run(
+        join(cwd, "node_modules/.bin/inro"),
+        ["build", "--fast", "--flat", "--sitemap", "https://example.org"],
+        { cwd },
+    );
+    assert.ok(
+        (await readFile(join(cwd, "dist/sitemap.xml"), "utf8")).includes(
+            "<loc>https://example.org/contacts.html</loc>",
+        ),
+    );
     const contacts = await readFile(join(cwd, "dist/contacts.html"), "utf8");
     assert.match(contacts, /<h1>Contact<\/h1>/);
     assert.match(contacts, /window\.result/);

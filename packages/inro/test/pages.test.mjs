@@ -19,6 +19,33 @@ async function site(t) {
     return { root, write, read };
 }
 
+test("Pug layouts resolve require from the current page and its project", async (t) => {
+    const { root, write, read } = await site(t);
+    await write("node_modules/site-data/package.json", '{"main":"data.json"}');
+    await write("node_modules/site-data/data.json", '{"name":"Example"}');
+    await write(
+        "src/layouts/base.pug",
+        `h1= require("site-data").name
+p= require("node:path").basename(require.resolve("./title.json"))
+h2= require("./title.json").title
+block content`,
+    );
+    await write("src/title.json", '{"title":"Home"}');
+    await write("src/blog/title.json", '{"title":"Blog"}');
+    await write("src/index.pug", 'extends layouts/base\nblock content\n  a(href="/blog/") Blog');
+    await write("src/blog/index.pug", "extends ../layouts/base");
+    await build({ root, fast: true });
+    for (const [file, title] of [
+        ["index.html", "Home"],
+        ["blog/index.html", "Blog"],
+    ]) {
+        const $ = load(await read(file));
+        assert.equal($("h1").text(), "Example");
+        assert.equal($("p").text(), "title.json");
+        assert.equal($("h2").text(), title);
+    }
+});
+
 for (const flat of [false, true])
     for (const contact of ["contacts.pug", "contacts/index.pug"]) {
         test(`${contact} and linked pages: flat=${flat}`, async (t) => {
@@ -97,4 +124,121 @@ test("linked failures, ambiguous outputs and symlinks never replace the previous
     await symlink(join(root, "outside.pug"), join(root, "src/escape.pug"));
     await assert.rejects(compile, /outside source/i);
     assert.match(await read("index.html"), /Good/);
+});
+
+test("sitemap uses emitted URLs, skips aliases and still follows noindex pages", async (t) => {
+    const { root, write, read } = await site(t);
+    await write("src/index.pug", 'a(href="./blog?ref=home#top") Blog\na(href="./blog") Again');
+    await write(
+        "src/blog/index.html",
+        `<meta name="ROBOTS" content="follow, NOINDEX">
+        <a href="./café%20%26%20tea">Tea</a><a href="/alias">Alias</a><a href="/private">Private</a>`,
+    );
+    await write("src/blog/café & tea.html", "<h1>Tea</h1>");
+    await write("src/alias.html", '<link rel="canonical" href="/">');
+    await write("src/private.html", '<meta name="robots" content="none">');
+    await write("src/unlinked.html", "<h1>Unlinked</h1>");
+    for (const flat of [false, true]) {
+        await build({ root, fast: true, flat, sitemap: "https://example.org/a&b" });
+        const xml = await read("sitemap.xml");
+        assert.match(xml, /a&amp;b/);
+        const $ = load(xml, { xml: true });
+        assert.deepEqual(
+            $("urlset > url > loc")
+                .map((_, el) => $(el).text())
+                .get(),
+            [
+                "https://example.org/a&b/",
+                "https://example.org/a&b/blog/caf%C3%A9%20%26%20tea" + (flat ? ".html" : "/"),
+            ],
+        );
+    }
+});
+
+test("sitemap is opt-in and protects public files and previous output", async (t) => {
+    const { root, write, read } = await site(t);
+    await write("src/index.html", '<meta name="robots" content="noindex">');
+    const options = { root, fast: true, sitemap: "https://example.org/" };
+    await build(options);
+    await assert.rejects(read("sitemap.xml"), { code: "ENOENT" });
+    await write("src/index.html", '<link rel="canonical" href="https://example.org/">');
+    await build({ root, fast: true });
+    await assert.rejects(read("sitemap.xml"), { code: "ENOENT" });
+    await build(options);
+    assert.match(await read("sitemap.xml"), /<loc>https:\/\/example.org\/<\/loc>/);
+    for (const sitemap of [
+        "",
+        "example.org",
+        "file:///site",
+        "https://user@example.org",
+        "https://example.org/?q=1",
+        "https://example.org/#top",
+    ])
+        await assert.rejects(build({ ...options, sitemap }), /--sitemap requires/);
+    await write("public/sitemap.xml", "manual");
+    await assert.rejects(build(options), /public\/sitemap.xml/);
+    assert.match(await read("sitemap.xml"), /<urlset/);
+    await build({ root, fast: true });
+    assert.equal(await read("sitemap.xml"), "manual");
+});
+
+test("project Pug config applies plugins to linked pages, layouts and route discovery", async (t) => {
+    const { root, write, read } = await site(t);
+    await write("src/index.pug", 'a(href="ROUTE") Link');
+    await write("src/blog/index.pug", "extends /layouts/base\nblock content\n  h1 TOKEN");
+    await write(
+        "src/layouts/base.pug",
+        'p TOKEN\nblock content\nh2= require("./title.json").title',
+    );
+    await write("src/blog/title.json", '{"title":"Local"}');
+    await write("node_modules/site-plugin/package.json", '{"main":"index.cjs"}');
+    await write(
+        "node_modules/site-plugin/index.cjs",
+        'module.exports = { preLex: source => source.replace("ROUTE", "/blog/") }',
+    );
+    await write(
+        "pug.config.ts",
+        `import links from "site-plugin";
+        const replace = (source: string) => source.replaceAll("TOKEN", "Configured");
+        export default { plugins: [links, { preLex: replace }], basedir: "/wrong", require: null, cache: true };
+    `,
+    );
+    for (const dev of [false, true]) {
+        await build({ root, fast: true, dev });
+        const $ = load(await read("blog/index.html"));
+        assert.equal($("p").text(), "Configured");
+        assert.equal($("h1").text(), "Configured");
+        assert.equal($("h2").text(), "Local");
+    }
+});
+
+test("bad project configs leave HTML-only builds and the last successful output intact", async (t) => {
+    const { root, write, read } = await site(t);
+    await write("src/index.html", "<h1>Original</h1>");
+    await write("pug.config.mjs", "throw Error('broken plugin')");
+    await build({ root, fast: true });
+    await write("src/index.html", '<a href="./post">Post</a>');
+    await write("src/post.pug", "p Hello");
+    const run = () => build({ root, fast: true });
+    await assert.rejects(run, /pug.config.mjs.*broken plugin/);
+    await write("pug.config.mjs", "export default []");
+    await assert.rejects(run, /pug.config.mjs.*options object/);
+    await write("pug.config.mjs", "export default {plugins: ['unresolved']}");
+    await assert.rejects(run, /pug.config.mjs.*plugins/);
+    await write("pug.config.cjs", "module.exports = {}");
+    await assert.rejects(run, /Multiple Pug configs/);
+    assert.match(await read("index.html"), /Original/);
+});
+
+test("CommonJS config edits reload through a linked project directory", async (t) => {
+    const { root, write } = await site(t);
+    await write("project/src/index.pug", "h1= label");
+    const linked = join(root, "linked");
+    await symlink(join(root, "project"), linked, "junction");
+    for (const label of ["First", "Second"]) {
+        await write("project/pug.config.cjs", `module.exports = { label: "${label}" }`);
+        await build({ root: linked, fast: true });
+        const $ = load(await readFile(join(linked, "dist/index.html"), "utf8"));
+        assert.equal($("h1").text(), label);
+    }
 });
