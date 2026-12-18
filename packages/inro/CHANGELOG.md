@@ -1,5 +1,13 @@
 # @webdone/inro
 
+## 1.2.0
+
+### Minor Changes
+
+- 758770e: Load an optional project-root `pug.config.ts` so sites can provide plugins, filters and other Pug options for builds and development.
+- 758770e: Expose Node's `require` in Pug templates so pages can load project dependencies and local modules at build time.
+- 758770e: Generate an XML sitemap for indexable pages with `inro build --sitemap <url>` or the `sitemap` build option.
+
 ## 1.1.0
 
 ### Minor Changes
