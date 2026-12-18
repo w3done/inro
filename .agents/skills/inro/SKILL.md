@@ -73,7 +73,7 @@ Run these via the local binary, e.g. `npx --no-install inro build --offline`. Wi
 
 For automation, `import { build } from "@webdone/inro"` and `await build({ root: "./site", offline: true })` return the absolute output path. `cache` and `compress` default on; `dev`, `fast`, `flat`, `offline`, `subsetFonts`, `fontFallbacks` and `headers` default off. `dev: true` builds once without a watcher.
 
-For a sitemap, pass `build --sitemap https://example.com/` or `build({ sitemap: 'https://example.com/' })` with the actual public base URL. Omit the option for a hand-authored `public/sitemap.xml`. Only linked, indexable pages and the eligible home page are listed. Check robots and canonical metadata if pages are missing.
+For a sitemap, pass `build --sitemap https://example.com/` or `build({ sitemap: 'https://example.com/' })` with the actual public base URL. Omit the option for a hand-authored `public/sitemap.xml`. Only linked, indexable pages and the eligible home page are listed. For hosts serving flat files without extensions, declare the matching extensionless canonical on each page. With `--flat`, the sitemap uses that URL and otherwise keeps `.html`. Check robots and canonical metadata if pages are missing.
 
 ## Verify before handing off
 

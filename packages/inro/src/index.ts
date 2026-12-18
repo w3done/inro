@@ -179,7 +179,8 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         for (const target of new Set(fallbacks.values())) fallbacks.delete(target);
         if (options.offline) await writeWorker(out, fallbacks);
         // After the worker, which would otherwise precache a file hosts don't serve.
-        if (options.sitemap !== undefined) await writeSitemap(out, options.sitemap, documents);
+        if (options.sitemap !== undefined)
+            await writeSitemap(out, options.sitemap, documents, !!options.flat);
         if (options.headers) await writeHeaders(out, publicDir);
         const br = !options.dev && options.compress !== false ? await compress(out) : undefined;
         // Never discard the last successful build on a compiler error.

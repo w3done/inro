@@ -33,7 +33,7 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
     await writeFile(join(cwd, ".browserslistrc"), "safari 12");
     await writeFile(
         join(cwd, "contacts.html"),
-        "<h1>Contact</h1><script>window.result = window.input?.value</script>",
+        "<link rel=canonical href=/contacts><h1>Contact</h1><script>window.result = window.input?.value</script>",
     );
     await run(
         join(cwd, "node_modules/.bin/inro"),
@@ -42,7 +42,7 @@ test("npm tarball builds a standalone site outside the workspaces", async (t) =>
     );
     assert.ok(
         (await readFile(join(cwd, "dist/sitemap.xml"), "utf8")).includes(
-            "<loc>https://example.org/contacts.html</loc>",
+            "<loc>https://example.org/contacts</loc>",
         ),
     );
     const contacts = await readFile(join(cwd, "dist/contacts.html"), "utf8");

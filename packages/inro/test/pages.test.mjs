@@ -242,3 +242,41 @@ test("CommonJS config edits reload through a linked project directory", async (t
         assert.equal($("h1").text(), label);
     }
 });
+
+test("flat sitemaps accept only the page's matching extensionless canonical", async (t) => {
+    const { root, write, read } = await site(t);
+    const sitemap = "https://example.org/docs/";
+    const cases = {
+        blog: sitemap + "blog",
+        "blog/café": "./caf%C3%A9",
+        explicit: "/docs/explicit.html",
+        elsewhere: "/docs/blog",
+        external: "https://other.example/docs/external",
+        outside: "/outside",
+        query: "/docs/query?x=1",
+        fragment: "/docs/fragment#test",
+        hidden: "/docs/hidden",
+    };
+    await write(
+        "src/index.html",
+        Object.keys(cases)
+            .map((path) => `<a href="./${path}">Page</a>`)
+            .join(""),
+    );
+    for (const [path, href] of Object.entries(cases)) {
+        const robots = path === "hidden" ? '<meta name="robots" content="noindex">' : "";
+        await write(`src/${path}.html`, `${robots}<link rel="canonical" href="${href}">`);
+    }
+    for (const flat of [false, true]) {
+        await build({ root, fast: true, flat, sitemap });
+        const $ = load(await read("sitemap.xml"), { xml: true });
+        assert.deepEqual(
+            $("loc")
+                .map((_, el) => $(el).text())
+                .get(),
+            flat
+                ? [sitemap, sitemap + "blog", sitemap + "blog/caf%C3%A9", sitemap + "explicit.html"]
+                : [sitemap],
+        );
+    }
+});

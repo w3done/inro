@@ -34,7 +34,7 @@ for (const action of actions) {
             .option("--offline", "Precache the built site with a service worker")
             .option(
                 "--sitemap <url>",
-                "Write sitemap.xml for indexable pages under the public base URL",
+                "Write sitemap.xml under the public base URL, honoring extensionless canonicals with --flat",
             )
             .option("--no-cache", "Bypass the responsive image cache")
             .option("--fast", "Skip browser analysis")

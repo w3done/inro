@@ -6,19 +6,22 @@ import { outputPath } from "./pages.js";
 
 import type { CheerioAPI } from "cheerio";
 
-function indexable($: CheerioAPI, url: string) {
+function sitemapUrl($: CheerioAPI, url: string, flat: boolean) {
     for (const meta of $('meta[name="robots" i]').toArray()) {
         const directives = ($(meta).attr("content") ?? "").toLowerCase().split(/[\s,]+/);
-        if (directives.includes("noindex") || directives.includes("none")) return false;
+        if (directives.includes("noindex") || directives.includes("none")) return;
     }
     const canonical = $('link[rel~="canonical" i][href]').first().attr("href");
-    return !canonical || URL.parse(canonical, url)?.href === url;
+    if (!canonical) return url;
+    const href = URL.parse(canonical, url)?.href;
+    if (href === url || (flat && href && href + ".html" === url)) return href;
 }
 
 export async function writeSitemap(
     dir: string,
     base: string,
     pages: { page: string; $: CheerioAPI }[],
+    flat: boolean,
 ): Promise<void> {
     const file = join(dir, "sitemap.xml");
     if (existsSync(file)) throw new Error("Cannot enable --sitemap with public/sitemap.xml");
@@ -37,8 +40,8 @@ export async function writeSitemap(
 
     const entries: string[] = [];
     for (const { page, $ } of pages) {
-        const url = site.href + outputPath(page);
-        if (!indexable($, url)) continue;
+        const url = sitemapUrl($, site.href + outputPath(page), flat);
+        if (!url) continue;
         if (url.length >= 2048) throw new Error(`Sitemap URL too long for ${page}`);
         const loc = url.replaceAll("&", "&amp;").replaceAll("'", "&apos;");
         entries.push(`  <url><loc>${loc}</loc></url>`);
