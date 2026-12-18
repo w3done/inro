@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.2.1
+
+### Patch Changes
+
+- ef73d44: Include flat pages in the sitemap when their canonical URL matches the output path without the final `.html`. Keep the declared extensionless URL in the sitemap.
+
 ## 1.2.0
 
 ### Minor Changes
