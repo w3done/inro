@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.3.0
+
+### Minor Changes
+
+- 5de5440: Extend `--headers` to append `public/_headers` after the generated `/assets/*` caching rule instead of failing when both are used, and exclude `_headers` from the offline precache.
+
 ## 1.2.2
 
 ### Patch Changes
