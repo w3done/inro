@@ -25,6 +25,8 @@ The preview server is a local reference, not a production server. Set equivalent
 
 On Netlify or Cloudflare Pages, `npx inro build --headers` writes a `_headers` file with the fingerprinted-file rule and appends `public/_headers` if present. It assumes the site is served from the domain root. Configure other hosts yourself.
 
+For AI agents requesting `Accept: text/markdown`, `npx inro build --markdown` emits sibling `.md` files beside each built HTML page (outside the offline precache), and `inro preview` negotiates `Accept: text/markdown` with `Vary: Accept`. On static hosts without built-in Markdown content negotiation, add a small edge rule or Worker that maps `/` → `/index.md`, `/page/` → `/page/index.md` (or `/page.md` with `--flat`) when `Accept` prefers `text/markdown`, sets `Content-Type: text/markdown; charset=utf-8`, and adds `Vary: Accept` to both HTML and Markdown responses.
+
 A `.br` file next to `index.html` does not enable compression on its own. Serve it for requests to the original URL when the client accepts Brotli. Keep uncompressed originals for other clients. If your host handles compression dynamically, `--no-compress` avoids redundant uploads.
 
 With the preview running, compare these responses in another terminal. Repeat against your deployed URL:

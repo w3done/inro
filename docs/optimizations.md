@@ -169,7 +169,7 @@ Read: [preconnect and dns-prefetch](https://web.dev/articles/preconnect-and-dns-
   Cache-Control: public, max-age=31536000, immutable
 ```
 
-Pages keep the host's revalidating default. Inrō never sends `no-store`, which would also exclude pages from the back/forward cache. The rule assumes the site is deployed at the domain root. If `public/_headers` exists, its rules are appended after the `/assets/*` rule so site-specific headers can extend the generated file (and `_headers` is excluded from the offline precache). The build fails if `public/assets/` would mix unhashed files into the cached directory. Read: [HTTP cache](https://web.dev/articles/http-cache), [back/forward cache](https://web.dev/articles/bfcache), [Netlify headers](https://docs.netlify.com/manage/routing/headers/), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/).
+Pages keep the host's revalidating default. Inrō never sends `no-store`, which would also exclude pages from the back/forward cache. The rule assumes the site is deployed at the domain root. If `public/_headers` exists, its rules are appended after the `/assets/*` rule so site-specific headers can extend the generated file (and `_headers` is excluded from the offline precache). When `--markdown` is enabled, `--headers` also emits a `/*.md` `Content-Type: text/markdown; charset=utf-8` rule. The build fails if `public/assets/` would mix unhashed files into the cached directory. Read: [HTTP cache](https://web.dev/articles/http-cache), [back/forward cache](https://web.dev/articles/bfcache), [Netlify headers](https://docs.netlify.com/manage/routing/headers/), [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/).
 
 ## Offline
 

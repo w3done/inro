@@ -10,6 +10,7 @@ import { analyze } from "./browser.js";
 import { critical } from "./critical.js";
 import { optimizeImages } from "./images.js";
 import { transformInline } from "./inline.js";
+import { writeMarkdown } from "./markdown.js";
 import { injectRegistration, writeWorker } from "./offline.js";
 import { pages } from "./pages.js";
 import { preconnect } from "./preconnect.js";
@@ -31,6 +32,8 @@ export interface BuildOptions {
     fontFallbacks?: boolean;
     /** Write a Netlify/Cloudflare Pages `_headers` file, extending `public/_headers` if present. */
     headers?: boolean;
+    /** Write sibling Markdown (`.md`) files for built pages. */
+    markdown?: boolean;
     /** Public HTTP(S) base URL for generating sitemap.xml. */
     sitemap?: string;
     offline?: boolean;
@@ -38,8 +41,9 @@ export interface BuildOptions {
 }
 
 const assetHeaders = "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n";
+const markdownHeaders = "/*.md\n  Content-Type: text/markdown; charset=utf-8\n";
 
-async function writeHeaders(dir: string, publicDir: string) {
+async function writeHeaders(dir: string, publicDir: string, markdown: boolean) {
     if (existsSync(join(publicDir, "assets")))
         throw new Error(
             "Cannot enable --headers with public/assets/: its files are not fingerprinted but would be cached for a year",
@@ -49,8 +53,10 @@ async function writeHeaders(dir: string, publicDir: string) {
         ? (await readFile(file, "utf8")).replace(/\r\n/g, "\n").trim()
         : "";
     // Pages keep the host's revalidating default; no-store would also disable the bfcache.
-    // Append public/_headers so site-specific rules extend the universal asset rule.
-    await writeFile(file, custom ? `${assetHeaders}\n${custom}\n` : assetHeaders);
+    // Append public/_headers so site-specific rules extend the universal rules.
+    const sections = [assetHeaders, ...(markdown ? [markdownHeaders] : [])];
+    if (custom) sections.push(`${custom}\n`);
+    await writeFile(file, sections.join("\n"));
 }
 
 async function compress(dir: string) {
@@ -183,10 +189,11 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         // A shared image may have different measured fallback widths on different pages.
         for (const target of new Set(fallbacks.values())) fallbacks.delete(target);
         if (options.offline) await writeWorker(out, fallbacks);
-        // After the worker, which would otherwise precache a file hosts don't serve.
+        // After the worker, which would otherwise precache files hosts don't serve or negotiate separately.
         if (options.sitemap !== undefined)
             await writeSitemap(out, options.sitemap, documents, !!options.flat);
-        if (options.headers) await writeHeaders(out, publicDir);
+        if (options.markdown) await writeMarkdown(out, documents);
+        if (options.headers) await writeHeaders(out, publicDir, !!options.markdown);
         const br = !options.dev && options.compress !== false ? await compress(out) : undefined;
         // Never discard the last successful build on a compiler error.
         const backup = join(stage, "previous");

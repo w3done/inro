@@ -263,6 +263,7 @@ Use `npx inro` for the interactive picker, or specify a command in scripts and C
 | `--font-fallbacks`             | Off      | Add metric-adjusted local fallback faces for local web fonts to reduce layout shift while they load.                                                     |
 | `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                                                         |
 | `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages, appending `public/_headers` if present. Assumes a root deploy. |
+| `--markdown`                   | Off      | Write sibling Markdown (`.md`) files for built pages from semantic HTML (and add `/*.md` `Content-Type` when combined with `--headers`).                 |
 | `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                                                                 |
 | `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                                                                     |
 
@@ -361,6 +362,7 @@ console.log(`Upload the contents of ${output}`);
 | `fontFallbacks` | `false`           | `--font-fallbacks` |
 | `sitemap`       | Unset             | `--sitemap <url>`  |
 | `headers`       | `false`           | `--headers`        |
+| `markdown`      | `false`           | `--markdown`       |
 | `dev`           | `false`           | —                  |
 
 `dev: true` performs one development build; it does not start a watcher or server.

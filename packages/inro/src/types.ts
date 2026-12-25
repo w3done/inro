@@ -14,6 +14,7 @@ export interface Action {
         subsetFonts?: boolean;
         fontFallbacks?: boolean;
         headers?: boolean;
+        markdown?: boolean;
         sitemap?: string;
         lighthouse?: boolean;
         budget?: boolean;

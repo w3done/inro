@@ -44,6 +44,7 @@ for (const action of actions) {
                 "--headers",
                 "Write a _headers file with caching rules for Netlify or Cloudflare, extending public/_headers if present",
             )
+            .option("--markdown", "Write sibling Markdown (.md) files for built pages")
             .option("--compress", "Write gzip and Brotli sidecars (default)")
             .option("--no-compress", "Skip compression sidecars");
     if (action.name === "analyze")
