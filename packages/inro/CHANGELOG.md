@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.4.0
+
+### Minor Changes
+
+- 1bcbb10: Add opt-in `--markdown` (`markdown: true`) to emit sibling `.md` files for built pages, add `/*.md` `Content-Type` rules with `--headers`, and negotiate `Accept: text/markdown` with `Vary: Accept` in `inro preview`.
+
 ## 1.3.0
 
 ### Minor Changes
