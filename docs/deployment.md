@@ -23,7 +23,7 @@ The preview server is a local reference, not a production server. Set equivalent
 | Fingerprinted files such as `assets/walk.012345abcdef.js` | `Cache-Control: public, max-age=31536000, immutable`                                           |
 | Negotiated compressed responses                           | Correct original `Content-Type`, `Content-Encoding: br` or `gzip`, and `Vary: Accept-Encoding` |
 
-On Netlify or Cloudflare Pages, `npx inro build --headers` writes a `_headers` file with the fingerprinted-file rule. It assumes the site is served from the domain root. Configure other hosts yourself.
+On Netlify or Cloudflare Pages, `npx inro build --headers` writes a `_headers` file with the fingerprinted-file rule and appends `public/_headers` if present. It assumes the site is served from the domain root. Configure other hosts yourself.
 
 A `.br` file next to `index.html` does not enable compression on its own. Serve it for requests to the original URL when the client accepts Brotli. Keep uncompressed originals for other clients. If your host handles compression dynamically, `--no-compress` avoids redundant uploads.
 

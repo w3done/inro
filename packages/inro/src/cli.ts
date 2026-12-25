@@ -42,7 +42,7 @@ for (const action of actions) {
             .option("--font-fallbacks", "Add metric-adjusted local fallbacks for local web fonts")
             .option(
                 "--headers",
-                "Write a _headers file with caching rules for Netlify or Cloudflare",
+                "Write a _headers file with caching rules for Netlify or Cloudflare, extending public/_headers if present",
             )
             .option("--compress", "Write gzip and Brotli sidecars (default)")
             .option("--no-compress", "Skip compression sidecars");

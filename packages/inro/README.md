@@ -254,17 +254,17 @@ Use `npx inro` for the interactive picker, or specify a command in scripts and C
 
 ### Build options
 
-| Flag                           | Default  | Effect                                                                                                           |
-| ------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--flat`                       | Off      | Emit linked pages as `name.html` instead of `name/index.html`. Also available on `dev`.                          |
-| `--fast`                       | Off      | Skip browser measurements. Still minifies, encodes images and compresses output.                                 |
-| `--offline`                    | Off      | Generate `service.js` and register it after page load. Requires HTTPS or localhost.                              |
-| `--subset-fonts`               | Off      | Use `pyftsubset` to trim local WOFF2 fonts referenced by linked CSS. Check licensing and dynamic content first.  |
-| `--font-fallbacks`             | Off      | Add metric-adjusted local fallback faces for local web fonts to reduce layout shift while they load.             |
-| `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                 |
-| `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages. Assumes a root deploy. |
-| `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                         |
-| `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                             |
+| Flag                           | Default  | Effect                                                                                                                                                   |
+| ------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--flat`                       | Off      | Emit linked pages as `name.html` instead of `name/index.html`. Also available on `dev`.                                                                  |
+| `--fast`                       | Off      | Skip browser measurements. Still minifies, encodes images and compresses output.                                                                         |
+| `--offline`                    | Off      | Generate `service.js` and register it after page load. Requires HTTPS or localhost.                                                                      |
+| `--subset-fonts`               | Off      | Use `pyftsubset` to trim local WOFF2 fonts referenced by linked CSS. Check licensing and dynamic content first.                                          |
+| `--font-fallbacks`             | Off      | Add metric-adjusted local fallback faces for local web fonts to reduce layout shift while they load.                                                     |
+| `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                                                         |
+| `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages, appending `public/_headers` if present. Assumes a root deploy. |
+| `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                                                                 |
+| `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                                                                     |
 
 Run `npx inro build --sitemap https://example.com/docs/` or call `build({ sitemap: "https://example.com/docs/" })` to generate `dist/sitemap.xml`. The base must be an HTTP(S) URL without credentials, query or fragment. This option only sets the sitemap base. It does not rewrite root-relative links.
 

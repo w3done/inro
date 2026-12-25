@@ -67,7 +67,7 @@ Run these via the local binary, e.g. `npx --no-install inro build --offline`. Wi
 | Enable offline | `build --offline` adds `service.js`. Check HTTPS or localhost, worker scope, existing registrations and public files first. Removing the flag won't retire an installed worker. |
 | Reduce fonts | `build --subset-fonts` requires `pyftsubset` from `fonttools[woff]` on PATH. Only use if modification is licensed and static HTML/CSS covers the required glyphs. Avoid for unknown dynamic text. |
 | Stabilize fonts | `build --font-fallbacks` adds metric-adjusted `local()` fallback faces for local fonts and inserts them into matching `font-family` stacks. Check headings and wrapping with the web font blocked. A missing `font-display` only warns. |
-| Host headers | `build --headers` writes `_headers` (Netlify, Cloudflare Pages) caching `assets/*` immutably. Root deploys only; fails if `public/_headers` exists. |
+| Host headers | `build --headers` writes `_headers` (Netlify, Cloudflare Pages) caching `assets/*` immutably and appends `public/_headers` if present. Root deploys only; excludes `_headers` from the offline precache. |
 | Inspect production | `inro preview` serves existing `dist/` on port 4173. `inro analyze` inspects existing files and static layout. Neither command rebuilds. |
 | Audit | `analyze --lighthouse` needs Chrome and `lighthouse` installed in the project (optional peer, `npm install -D lighthouse`). `analyze --budget` runs the same two profiles and fails below 95 in any category. Only audit trusted pages: scripts run and can contact third parties. `analyze --size-budget` checks `.size-limit.json` (or package.json `size-limit`) with the optional `size-limit` and `@size-limit/file` peers; no browser needed. |
 

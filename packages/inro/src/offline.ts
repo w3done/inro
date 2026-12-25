@@ -92,6 +92,7 @@ export async function writeWorker(dir: string, fallbacks: Map<string, string>): 
     const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
         .filter((entry) => entry.isFile() && !/\.(map|br|gz)$/i.test(entry.name))
         .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
+        .filter((file) => file !== "_headers")
         .sort();
     if (files.includes("service.js"))
         throw new Error("Cannot enable --offline with public/service.js");

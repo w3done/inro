@@ -29,7 +29,7 @@ export interface BuildOptions {
     subsetFonts?: boolean;
     /** Add metric-adjusted local fallbacks for local web fonts. */
     fontFallbacks?: boolean;
-    /** Write a Netlify/Cloudflare Pages `_headers` file. */
+    /** Write a Netlify/Cloudflare Pages `_headers` file, extending `public/_headers` if present. */
     headers?: boolean;
     /** Public HTTP(S) base URL for generating sitemap.xml. */
     sitemap?: string;
@@ -37,15 +37,20 @@ export interface BuildOptions {
     dev?: boolean;
 }
 
+const assetHeaders = "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n";
+
 async function writeHeaders(dir: string, publicDir: string) {
-    const file = join(dir, "_headers");
-    if (existsSync(file)) throw new Error("Cannot enable --headers with public/_headers");
     if (existsSync(join(publicDir, "assets")))
         throw new Error(
             "Cannot enable --headers with public/assets/: its files are not fingerprinted but would be cached for a year",
         );
+    const file = join(dir, "_headers");
+    const custom = existsSync(file)
+        ? (await readFile(file, "utf8")).replace(/\r\n/g, "\n").trim()
+        : "";
     // Pages keep the host's revalidating default; no-store would also disable the bfcache.
-    await writeFile(file, "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n");
+    // Append public/_headers so site-specific rules extend the universal asset rule.
+    await writeFile(file, custom ? `${assetHeaders}\n${custom}\n` : assetHeaders);
 }
 
 async function compress(dir: string) {

@@ -329,7 +329,7 @@ test("compression uses gzip level 9 and skips sidecars that don't shrink", async
     assert.equal(existsSync(join(root, "dist/sitemap.xml.br")), true);
 });
 
-test("--headers writes host caching rules outside the offline precache", async (t) => {
+test("--headers writes host caching rules and extends public/_headers outside the offline precache", async (t) => {
     const { root, write } = await project(t);
     await write("index.html", `<!doctype html><title>Riga</title>`);
     await build({ root, fast: true });
@@ -342,10 +342,22 @@ test("--headers writes host caching rules outside the offline precache", async (
     );
     assert.doesNotMatch(await readFile(join(root, "dist/service.js"), "utf8"), /_headers/);
     assert.equal(existsSync(join(root, "dist/_headers.br")), false);
+    await write("public/_headers", "  \r\n");
+    await build({ root, fast: true, headers: true });
+    assert.equal(
+        await readFile(join(root, "dist/_headers"), "utf8"),
+        "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+    );
+    await write("public/_headers", '/\r\n  Link: </llms.txt>; rel="describedby"\r\n');
+    await build({ root, fast: true, headers: true, offline: true });
+    assert.equal(
+        await readFile(join(root, "dist/_headers"), "utf8"),
+        '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/\n  Link: </llms.txt>; rel="describedby"\n',
+    );
+    assert.doesNotMatch(await readFile(join(root, "dist/service.js"), "utf8"), /_headers/);
+    assert.equal(existsSync(join(root, "dist/_headers.br")), false);
+    await build({ root, fast: true, offline: true });
+    assert.doesNotMatch(await readFile(join(root, "dist/service.js"), "utf8"), /_headers/);
     await write("public/assets/logo.png", "not hashed");
     await assert.rejects(build({ root, fast: true, headers: true }), /public\/assets/);
-    await rm(join(root, "public/assets"), { recursive: true });
-    await write("public/_headers", "/*\n  X-Frame-Options: DENY\n");
-    await assert.rejects(build({ root, fast: true, headers: true }), /public\/_headers/);
-    assert.equal(existsSync(join(root, "dist/service.js")), true);
 });
