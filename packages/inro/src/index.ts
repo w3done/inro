@@ -16,6 +16,7 @@ import { pages } from "./pages.js";
 import { preconnect } from "./preconnect.js";
 import { serve } from "./server.js";
 import { writeSitemap } from "./sitemap.js";
+import { SocialCards } from "./social.js";
 import { speculate } from "./speculation.js";
 import { browserTargets, defaultTargets } from "./targets.js";
 
@@ -91,6 +92,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
     const stage = await mkdtemp(join(root, ".inro-"));
     const out = join(stage, "site");
     const dist = join(root, "dist");
+    const cards = new SocialCards();
     try {
         const publicDir = join(root, "public");
         if (existsSync(publicDir)) await cp(publicDir, out, { recursive: true });
@@ -102,7 +104,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         const warned = new Set<string>();
         const documents: { $: CheerioAPI; prefix: string; destination: string; page: string }[] =
             [];
-        for await (const { file, output: page, prefix, $, links } of pages(
+        for await (const { file, output: page, prefix, $, links, social } of pages(
             entry,
             !!options.flat,
             root,
@@ -111,6 +113,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
             if (existsSync(destination))
                 throw new Error(`Page conflict: ${file} would overwrite public/${page}`);
             const assets = new Assets(dirname(entry), out, targets, dirname(file), prefix);
+            if (social) await cards.add($, social, assets, cacheDir);
             if (!options.dev || configured) await transformInline($, targets, !options.dev);
             if (!options.dev) {
                 speculate($, links);
@@ -214,6 +217,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         );
         return dist;
     } finally {
+        await cards.close();
         await rm(stage, { recursive: true, force: true });
     }
 }

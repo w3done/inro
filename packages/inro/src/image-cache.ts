@@ -36,18 +36,27 @@ export function imageEncoder(input: Buffer, dir?: string, stats?: CacheStats): E
 
         const settings = { digest, versions: sharp.versions, autoOrient: true, resize, format };
         const key = createHash("sha256").update(JSON.stringify(settings)).digest("hex");
-        const entry = await readFile(join(dir, key)).catch(() => undefined);
-        if (entry && entry.length > 32) {
-            const bytes = entry.subarray(32);
-            if (entry.subarray(0, 32).equals(checksum(key, bytes))) {
-                if (stats) stats.hits++;
-                return bytes;
-            }
-        }
-
-        if (stats) stats.misses++;
-        const bytes = await encode();
-        await store(dir, key, bytes);
-        return bytes;
+        return cachedImage(dir, key, encode, stats);
     };
+}
+
+export async function cachedImage(
+    dir: string,
+    key: string,
+    encode: () => Promise<Buffer>,
+    stats?: CacheStats,
+): Promise<Buffer> {
+    const entry = await readFile(join(dir, key)).catch(() => undefined);
+    if (entry && entry.length > 32) {
+        const bytes = entry.subarray(32);
+        if (entry.subarray(0, 32).equals(checksum(key, bytes))) {
+            if (stats) stats.hits++;
+            return bytes;
+        }
+    }
+
+    if (stats) stats.misses++;
+    const bytes = await encode();
+    await store(dir, key, bytes);
+    return bytes;
 }

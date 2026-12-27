@@ -6,10 +6,12 @@ import { dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import pug from "pug";
 
 import { pugConfig } from "./pug-config.js";
+import { socialAsset } from "./social.js";
 
 import type { CheerioAPI } from "cheerio";
 
 interface Page {
+    social?: { html: string; alt?: string };
     file: string;
     output: string;
     prefix: string;
@@ -72,9 +74,14 @@ export async function* pages(
     }
     let config: Record<string, unknown> | undefined;
     for (const [output, file] of queue) {
+        if (file.endsWith(".pug")) config ??= await pugConfig(projectRoot);
+        const page: { social?: Record<string, unknown> & { alt?: string } } = {
+            ...(typeof config?.page === "object" ? config.page : {}),
+        };
         const html = file.endsWith(".pug")
             ? pug.renderFile(file, {
-                  ...(config ??= await pugConfig(projectRoot)),
+                  ...config,
+                  page,
                   basedir: source,
                   require: createRequire(file),
                   cache: false,
@@ -115,7 +122,24 @@ export async function* pages(
             $(anchor).attr("href", url + href.slice(raw.length));
             if (target !== output) links.add(url);
         }
+        let social;
+        if (file.endsWith(".pug") && page.social) {
+            const template = join(source, "layouts/social.pug");
+            social = {
+                alt: page.social.alt,
+                html: pug.renderFile(template, {
+                    ...config,
+                    basedir: source,
+                    require: createRequire(template),
+                    cache: false,
+                    page,
+                    social: page.social,
+                    socialAsset: (path: string) => socialAsset(source, path),
+                }),
+            };
+        }
         yield {
+            social,
             file,
             output,
             prefix: "../".repeat(output.split("/").length - 1),

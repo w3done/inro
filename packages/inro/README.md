@@ -217,6 +217,33 @@ Pug templates can use Node’s `require` at build time for built-ins and project
 title= site.name
 ```
 
+## Generate social cards
+
+In a Pug page, set the compiler-provided `page.social` object and provide an absolute HTTP(S) canonical link or `og:url`. In older layouts replace `const page = { ... }` with `Object.assign(page, { ... })` so the layout uses the same object. Leave `page.social` unset to keep authored tags and static images.
+
+```pug
+block metadata
+  - page.url = 'https://example.com/news/'
+  - page.social = { title: 'News', image: '/assets/news.png', alt: 'News from Riga' }
+```
+
+Create `src/layouts/social.pug` (or `layouts/social.pug` beside a root entry). Use inline CSS and `socialAsset(path)` for local images and fonts relative to the source root. The template receives `page` and `social`. Scripts and network resources are blocked.
+
+```pug
+doctype html
+html
+  head
+    style.
+      body { margin: 0; display: flex; align-items: center; height: 630px }
+      h1 { flex: 1; text-align: center; font: bold 80px sans-serif }
+      img { width: 540px; height: 540px; object-fit: contain }
+  body
+    h1= social.title
+    img(src=socialAsset(social.image))
+```
+
+Inrō renders a 1200 × 630 PNG under `/assets/`, replaces Open Graph image and Twitter card/image tags, and uses `social.alt` when supplied. Check the layout visually. Scroll overflow fails the build. Uncached cards need Chromium even in dev and with `--fast`. Rendered markup and embedded asset bytes determine cache reuse. Use `--no-cache` after changing the browser or system fonts.
+
 ## Add a page by linking to it
 
 Add `<a href="./contacts">Contact us</a>` to the home page. Create **either** `src/contacts.pug` **or** `src/contacts/index.pug`. No route list is needed. HTML sources work the same way. Inrō follows local anchors in rendered markup recursively, so the contacts page can link to another page or back home. Cycles are fine. Unlinked templates are not published as separate pages.
@@ -264,7 +291,7 @@ Use `npx inro` for the interactive picker, or specify a command in scripts and C
 | `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                                                         |
 | `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages, appending `public/_headers` if present. Assumes a root deploy. |
 | `--markdown`                   | Off      | Write sibling Markdown (`.md`) files for built pages from semantic HTML (and add `/*.md` `Content-Type` when combined with `--headers`).                 |
-| `--no-cache`                   | Cache on | Bypass reads and writes to the responsive image cache without deleting existing entries.                                                                 |
+| `--no-cache`                   | Cache on | Bypass reads and writes to responsive image and social card caches without deleting existing entries.                                                    |
 | `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                                                                     |
 
 Run `npx inro build --sitemap https://example.com/docs/` or call `build({ sitemap: "https://example.com/docs/" })` to generate `dist/sitemap.xml`. The base must be an HTTP(S) URL without credentials, query or fragment. This option only sets the sitemap base. It does not rewrite root-relative links.
@@ -307,7 +334,7 @@ npx inro build
 npx inro analyze --budget --size-budget
 ```
 
-Skip the Playwright step (or pass `--fast`) when layout measurements aren't needed; the build still succeeds without a browser.
+Skip the Playwright step (or pass `--fast`) when layout measurements aren't needed; builds without generated social cards still succeed without a browser.
 
 ## What happens during a build
 

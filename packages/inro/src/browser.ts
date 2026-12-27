@@ -20,7 +20,7 @@ export function launchFailure(error: unknown): string {
 // One failed launch is enough to skip analysis for the rest of the process.
 let unavailable: string | undefined;
 
-async function launch(hostname: string): Promise<{ browser: Browser } | { error: unknown }> {
+export async function launch(hostname: string): Promise<{ browser: Browser } | { error: unknown }> {
     // Playwright's headless shell, full Chromium, then a system Chrome install.
     const system = [
         "/usr/bin/chromium",

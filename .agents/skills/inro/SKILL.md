@@ -82,3 +82,7 @@ For a sitemap, pass `build --sitemap https://example.com/` or `build({ sitemap: 
 - For offline output, load online, wait for the worker to activate, reload under its control, then test a normal offline reload with images. If Save-Data is active, use `?offline` on the online visit.
 - Distinguish total output size from actual transfer. Check selected images and `Content-Encoding` in the network panel. Don't infer Lighthouse scores from `analyze` alone.
 - Report the command, output directory, warnings and what was actually verified. If an optional tool is missing, say which check didn't run. Stop temporary servers unless requested. Never deploy or publish implicitly.
+
+## Social cards
+
+For generated cards use Inrō's Pug local `page` (initialize with `Object.assign(page, defaults)` instead of shadowing it). Set `page.social` to an object with optional `alt` and template data. Provide an absolute canonical or `og:url`. Put `layouts/social.pug` under the entry directory. Use `social`, inline CSS and `socialAsset('/assets/...')` for local images and fonts. Scripts and network loads are blocked. Check the 1200 × 630 PNG and generated Open Graph and Twitter tags. Overflow fails the build. Cache misses require Chromium even with `--fast` and in dev. Omit `page.social` for static images.

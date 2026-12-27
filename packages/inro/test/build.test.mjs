@@ -208,3 +208,73 @@ test("dev source maps include the original CSS and TypeScript, production omits 
         /sourceMappingURL/,
     );
 });
+
+test("social cards require an absolute page URL only when requested", async (t) => {
+    const { root, write } = await project(t);
+    await write("src/index.pug", "p Plain");
+    await build({ root, fast: true });
+    await write("src/index.pug", "- page.social = { title: 'Card' }\np Article");
+    await write("src/layouts/social.pug", "p= social.title");
+    await assert.rejects(build({ root, fast: true }), /absolute og:url/);
+});
+
+test("social cards replace stale tags, track embedded assets and preserve dist on overflow", async (t) => {
+    const { root, write, read } = await project(t);
+    await write(
+        "src/index.pug",
+        `- page.social = { title: 'Card', alt: 'A & B' }
+doctype html
+html
+  head
+    link(rel="canonical" href="https://example.com/news/")
+    meta(property="og:image" content="old")
+    meta(name="twitter:card" content="summary")
+  body Article`,
+    );
+    const template = `doctype html
+html
+  head
+    style body { margin: 0 }
+  body
+    img(src=socialAsset('/art.png'))
+    p= social.title
+    script document.body.innerHTML = '<div style="width:2000px"></div>'`;
+    await write("src/layouts/social.pug", template);
+    const art = (color) =>
+        sharp({ create: { width: 10, height: 10, channels: 3, background: color } })
+            .png()
+            .toBuffer();
+    await write("src/art.png", await art("red"));
+    const compile = async (options = {}) => {
+        await build({ root, fast: true, ...options });
+        const $ = load(await read("index.html"));
+        const image = $('meta[property="og:image"]');
+        assert.equal(image.length, 1);
+        const url = image.attr("content");
+        assert.match(url, /^https:\/\/example\.com\/assets\/social\.[a-f0-9]+\.png$/);
+        assert.equal($('meta[name="twitter:image"]').attr("content"), url);
+        assert.equal($('meta[name="twitter:card"]').attr("content"), "summary_large_image");
+        assert.equal($('meta[property="og:image:alt"]').attr("content"), "A & B");
+        const { width, height } = await sharp(
+            await read(new URL(url).pathname.slice(1)),
+        ).metadata();
+        assert.deepEqual([width, height], [1200, 630]);
+        return url;
+    };
+    const first = await compile().catch((error) => {
+        if (
+            !error.message.includes("Chromium required for social cards:") ||
+            !error.message.includes("Executable doesn't exist")
+        )
+            throw error;
+        t.skip("Install Chromium to render social cards");
+    });
+    if (!first) return;
+    assert.equal(await compile({ dev: true }), first);
+    await write("src/art.png", await art("blue"));
+    const second = await compile();
+    assert.notEqual(second, first);
+    await write("src/layouts/social.pug", template + '\n    div(style="width:1500px") Too wide');
+    await assert.rejects(compile({ cache: false }), /Social card overflow/);
+    assert.ok((await read("index.html")).includes(second));
+});
