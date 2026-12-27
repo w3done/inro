@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.5.0
+
+### Minor Changes
+
+- c2e26e2: Generate cached, fingerprinted Open Graph and X cards from a Pug template and local assets with `page.social`.
+
 ## 1.4.0
 
 ### Minor Changes
