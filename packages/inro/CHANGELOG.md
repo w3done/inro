@@ -1,5 +1,11 @@
 # @webdone/inro
 
+## 1.5.1
+
+### Patch Changes
+
+- 37b41fa: Reuse optimized JPEG and PNG originals and Chromium layout measurements across builds. Recheck rendered markup and local browser resources before reusing a page's measurements.
+
 ## 1.5.0
 
 ### Minor Changes
