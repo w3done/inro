@@ -1,6 +1,6 @@
 import { load } from "cheerio";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -32,6 +32,70 @@ const png = (path, background) =>
     sharp({ create: { width: 800, height: 400, channels: 3, background } })
         .png()
         .toFile(path);
+
+test(
+    "reuse layouts per rendered page and track local browser requests",
+    { timeout: 60000 },
+    async (t) => {
+        const env = await project(t);
+        if (!env) return;
+        const { root, write, read } = env;
+        const launch = t.mock.method(chromium, "launch");
+        const layouts = join(root, ".cache/inro/layouts");
+        const compile = (options = {}) => build({ root, compress: false, ...options });
+        await write("src/index.pug", 'a(href="./guide") Guide');
+        await write(
+            "src/guide.pug",
+            `link(rel="stylesheet" href="./site.css")
+link(rel="stylesheet" href="/theme.css")
+include header.pug
+img(src="photo.png")`,
+        );
+        await write("src/header.pug", "h1 Welcome");
+        await write(
+            "src/site.css",
+            "h1{color:#123456}" +
+                Array.from({ length: 600 }, (_, n) => `.item${n}{width:${n}px}`).join(""),
+        );
+        await write("public/theme.css", '@import "./size.css";');
+        await write("public/size.css", "img {width:120px;height:auto}");
+        await png(join(root, "src/photo.png"), "red");
+
+        await compile();
+        const initial = await readFile(join(root, "dist/guide/index.html"));
+        assert.match(load(initial)("style").text(), /h1/);
+        assert.equal(launch.mock.callCount(), 2);
+        assert.equal((await readdir(layouts)).length, 2);
+        assert.equal(
+            (await read("guide/index.html"))("source").first().attr("sizes"),
+            "min(100vw, 120px)",
+        );
+
+        await write("public/llms.txt", "New listing");
+        await compile();
+        assert.equal(launch.mock.callCount(), 2);
+        assert.deepEqual(await readFile(join(root, "dist/guide/index.html")), initial);
+        await write("public/size.css", "img {width:240px;height:auto}");
+        await compile();
+        assert.equal(launch.mock.callCount(), 3);
+        assert.equal(
+            (await read("guide/index.html"))("source").first().attr("sizes"),
+            "min(100vw, 240px)",
+        );
+        await write("src/header.pug", "h1 Changed");
+        await compile();
+        assert.equal(launch.mock.callCount(), 4);
+        assert.equal((await read("guide/index.html"))("h1").text(), "Changed");
+        await compile({ cache: false });
+        assert.equal(launch.mock.callCount(), 6);
+
+        for (const file of await readdir(layouts)) await writeFile(join(layouts, file), "broken");
+        await compile();
+        assert.equal(launch.mock.callCount(), 8);
+        await compile();
+        assert.equal(launch.mock.callCount(), 8);
+    },
+);
 
 test(
     "measurements defer offscreen embeds and deprioritize hidden images",
@@ -108,5 +172,8 @@ test(
         assert.equal(preload.attr("fetchpriority"), "high");
         assert.equal(preload.attr("type"), "image/avif");
         assert.match(preload.attr("href"), /^\.\.\/assets\/sky-800\.\w+\.avif$/);
+        const before = await readFile(join(root, "dist/guide/index.html"));
+        await build({ root, compress: false });
+        assert.deepEqual(await readFile(join(root, "dist/guide/index.html")), before);
     },
 );

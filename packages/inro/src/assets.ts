@@ -198,7 +198,8 @@ export async function styles(
         : undefined;
     const fonts = new Map<string, string>();
     async function emit(file: string) {
-        if (!text || !/\.woff2$/i.test(file)) return assets.emit(file, await optimizeAsset(file));
+        if (!text || !/\.woff2$/i.test(file))
+            return assets.emit(file, await optimizeAsset(file, images?.cacheDir));
         const cached = fonts.get(file);
         if (cached) return cached;
         const url = await assets.emit(file, await subsetFont(file, text));

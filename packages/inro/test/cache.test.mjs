@@ -66,7 +66,7 @@ test("cache access failures are optional, but encoding failures propagate", asyn
     await assert.rejects(imageEncoder(Buffer.from("invalid"), dir)(32, "avif"));
 });
 
-test("build caches only responsive variants at the project root, never in dev or when disabled", async (t) => {
+test("build caches originals and variants at the project root, never in dev or when disabled", async (t) => {
     const { root, dir } = await project(t);
     await mkdir(join(root, "src"));
     await writeFile(join(root, "src/index.html"), '<img src="photo.png">');
@@ -78,7 +78,17 @@ test("build caches only responsive variants at the project root, never in dev or
     assert.equal(existsSync(dir), false);
     const expected = await readFile(join(root, "dist/index.html"));
     await build(options);
-    assert.equal((await readdir(dir)).length, 2);
+    assert.equal((await readdir(dir)).filter((name) => name !== "originals").length, 2);
+    const originals = join(dir, "originals");
+    const [key] = await readdir(originals);
+    const entry = join(originals, key);
+    const bytes = await readFile(entry);
+    await writeFile(entry, "damaged");
     await build(options);
+    assert.deepEqual(await readFile(entry), bytes);
     assert.deepEqual(await readFile(join(root, "dist/index.html")), expected);
+    await writeFile(join(root, "src/photo.png"), await image("green"));
+    await build(options);
+    assert.equal((await readdir(originals)).length, 2);
+    assert.notDeepEqual(await readFile(join(root, "dist/index.html")), expected);
 });

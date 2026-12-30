@@ -2,9 +2,17 @@ import { existsSync } from "node:fs";
 import { posix } from "node:path";
 import { chromium, type Browser } from "playwright";
 
+import type { LayoutCache } from "./layout-cache.js";
 import type { CheerioAPI } from "cheerio";
 
-type Coverage = Map<string, { start: number; end: number }[]>;
+type Ranges = { start: number; end: number }[];
+type Coverage = Map<string, Ranges>;
+type View = Awaited<ReturnType<typeof measure>>;
+
+interface Layout {
+    views: [View, View, ...View[]];
+    coverage: [string, Ranges][];
+}
 
 /** The first line of a Playwright launch error, without its ASCII box or final period. */
 export function launchFailure(error: unknown): string {
@@ -59,6 +67,7 @@ async function measure(
     html: string,
     viewportWidth: number,
     coverage?: Coverage,
+    requests?: Set<string>,
 ) {
     const context = await browser.newContext({
         viewport: { width: viewportWidth, height: viewportWidth < 800 ? 844 : 900 },
@@ -87,10 +96,12 @@ async function measure(
                     },
                 });
             }
+            const resource = new URL(request.url());
             if (
-                new URL(request.url()).origin === url.origin &&
+                resource.origin === url.origin &&
                 ["stylesheet", "font", "image"].includes(request.resourceType())
             ) {
+                requests?.add(resource.pathname);
                 return route.continue();
             }
             return route.abort();
@@ -202,10 +213,15 @@ async function measure(
                 font: fonts.size === 1 ? [...fonts][0] : undefined,
             };
         });
+        // The loopback server gets a new port on every build.
+        layout.background = layout.background?.startsWith(url.origin + "/")
+            ? layout.background.slice(url.origin.length)
+            : undefined;
         if (coverage) {
             for (const sheet of await page.coverage.stopCSSCoverage()) {
                 if (sheet.url === url.href || !sheet.url.startsWith(url.origin + "/")) continue;
-                coverage.set(sheet.url, [...(coverage.get(sheet.url) ?? []), ...sheet.ranges]);
+                const path = sheet.url.slice(url.origin.length);
+                coverage.set(path, [...(coverage.get(path) ?? []), ...sheet.ranges]);
             }
         }
         return layout;
@@ -220,6 +236,7 @@ export async function analyze(
     $: CheerioAPI,
     url: string,
     onCSS?: (coverage: Coverage) => void,
+    cache?: LayoutCache,
 ): Promise<Map<string, number[]>> {
     const widths = new Map<string, number[]>();
     const target = new URL(url);
@@ -230,144 +247,148 @@ export async function analyze(
         throw new Error("Browser analysis requires a loopback HTTP server");
     }
     target.hash = "";
-    if (unavailable) return widths;
-    const launched = await launch(target.hostname);
-    if (!("browser" in launched)) {
-        unavailable = launchFailure(launched.error);
-        console.warn(
-            `Skipping layout analysis: Chromium unavailable (${unavailable}). Run \`npx playwright install chromium --only-shell\`; on Linux CI add \`--with-deps\`.`,
-        );
-        return widths;
-    }
-    const { browser } = launched;
-    try {
-        const html = $.html();
-        const coverage: Coverage | undefined = onCSS && new Map();
-        const mobile = await measure(browser, target, html, 390, coverage);
-        const desktop = await measure(browser, target, html, 1440, coverage);
-        const images = $("img").not("template img");
-        const media = $("iframe, video").not("template *");
-        const views = [mobile, desktop];
-        if ($("img").length) {
-            for (const width of [480, 768])
-                views.push(await measure(browser, target, html, width, coverage));
-        }
-        if (
-            onCSS &&
-            mobile.font &&
-            views.every((view) => view.font === mobile.font) &&
-            !$('link[rel~="preload" i][as="font" i],base[href]').length
-        ) {
-            $("head").append(
-                $("<link>").attr({
-                    rel: "preload",
-                    as: "font",
-                    type: "font/woff2",
-                    href: posix.relative(new URL(".", target).pathname, mobile.font),
-                    crossorigin: "anonymous",
-                }),
+    const html = $.html();
+    const scan = async (requests?: Set<string>): Promise<Layout | undefined> => {
+        if (unavailable) return;
+        const launched = await launch(target.hostname);
+        if (!("browser" in launched)) {
+            unavailable = launchFailure(launched.error);
+            console.warn(
+                `Skipping layout analysis: Chromium unavailable (${unavailable}). Run \`npx playwright install chromium --only-shell\`; on Linux CI add \`--with-deps\`.`,
             );
+            return;
         }
-        const background = mobile.background && new URL(mobile.background);
-        if (
-            background &&
-            background.origin === target.origin &&
-            views.every((view) => view.background === mobile.background) &&
+        const { browser } = launched;
+        try {
+            const coverage: Coverage | undefined = onCSS && new Map();
+            const viewport = (width: number) =>
+                measure(browser, target, html, width, coverage, requests);
+            const views: Layout["views"] = [await viewport(390), await viewport(1440)];
+            if ($("img").length) {
+                for (const width of [480, 768]) views.push(await viewport(width));
+            }
+            return { views, coverage: coverage ? [...coverage] : [] };
+        } finally {
+            await browser.close();
+        }
+    };
+    const layout = cache
+        ? await cache.measure(target.pathname + target.search, html, !!onCSS, scan)
+        : await scan();
+    if (!layout) return widths;
+    const { views, coverage } = layout;
+    const [mobile, desktop] = views;
+    const images = $("img").not("template img");
+    const media = $("iframe, video").not("template *");
+    if (
+        onCSS &&
+        mobile.font &&
+        views.every((view) => view.font === mobile.font) &&
+        !$('link[rel~="preload" i][as="font" i],base[href]').length
+    ) {
+        $("head").append(
+            $("<link>").attr({
+                rel: "preload",
+                as: "font",
+                type: "font/woff2",
+                href: posix.relative(new URL(".", target).pathname, mobile.font),
+                crossorigin: "anonymous",
+            }),
+        );
+    }
+    const background = mobile.background && new URL(target.origin + mobile.background);
+    if (
+        background &&
+        views.every((view) => view.background === mobile.background) &&
+        !images.is('[fetchpriority="high" i]') &&
+        !$('link[rel~="preload" i][as="image" i],base[href]').length
+    ) {
+        const type = {
+            avif: "image/avif",
+            webp: "image/webp",
+            png: "image/png",
+            jpg: "image/jpeg",
+            jpeg: "image/jpeg",
+            gif: "image/gif",
+            svg: "image/svg+xml",
+        }[posix.extname(background.pathname).slice(1).toLowerCase()];
+        // The type lets browsers without a format skip a preload they can't use.
+        $("head").append(
+            $("<link>").attr({
+                rel: "preload",
+                as: "image",
+                href:
+                    posix.relative(new URL(".", target).pathname, background.pathname) +
+                    background.search,
+                fetchpriority: "high",
+                ...(type && { type }),
+            }),
+        );
+        console.log(`Preloaded LCP image ${background.pathname}`);
+    }
+    const mediaMatches = views.every(
+        (view) =>
+            view.media.length === media.length &&
+            view.media.every((item, i) => item.src === (media.eq(i).attr("src") ?? null)),
+    );
+    let embeds = 0;
+    if (mediaMatches) {
+        media.each((index, element) => {
+            const item = $(element);
+            if (item.is("[loading]") || !views.every((view) => view.media[index]!.below)) return;
+            if (item.is("video")) {
+                // An unloaded video without dimensions may never intersect the viewport.
+                if (!item.is("[width][height]")) return;
+                if (!item.is("[preload], [autoplay]")) item.attr("preload", "none");
+            }
+            item.attr("loading", "lazy");
+            embeds++;
+        });
+    }
+    const matches = views.every(
+        (view) =>
+            view.images.length === images.length &&
+            view.images.every(
+                (image, i) =>
+                    image.src === (images.eq(i).attr("src") ?? null) &&
+                    image.srcset === (images.eq(i).attr("srcset") ?? null),
+            ),
+    );
+    let priority = 0;
+    let lazy = 0;
+    let low = 0;
+    if (matches) {
+        const canPrioritize =
             !images.is('[fetchpriority="high" i]') &&
-            !$('link[rel~="preload" i][as="image" i],base[href]').length
-        ) {
-            const type = {
-                avif: "image/avif",
-                webp: "image/webp",
-                png: "image/png",
-                jpg: "image/jpeg",
-                jpeg: "image/jpeg",
-                gif: "image/gif",
-                svg: "image/svg+xml",
-            }[posix.extname(background.pathname).slice(1).toLowerCase()];
-            // The type lets browsers without a format skip a preload they can't use.
-            $("head").append(
-                $("<link>").attr({
-                    rel: "preload",
-                    as: "image",
-                    href:
-                        posix.relative(new URL(".", target).pathname, background.pathname) +
-                        background.search,
-                    fetchpriority: "high",
-                    ...(type && { type }),
-                }),
-            );
-            console.log(`Preloaded LCP image ${background.pathname}`);
-        }
-        const mediaMatches = views.every(
-            (view) =>
-                view.media.length === media.length &&
-                view.media.every((item, i) => item.src === (media.eq(i).attr("src") ?? null)),
-        );
-        let embeds = 0;
-        if (mediaMatches) {
-            media.each((index, element) => {
-                const item = $(element);
-                if (item.is("[loading]") || !views.every((view) => view.media[index]!.below))
-                    return;
-                if (item.is("video")) {
-                    // An unloaded video without dimensions may never intersect the viewport.
-                    if (!item.is("[width][height]")) return;
-                    if (!item.is("[preload], [autoplay]")) item.attr("preload", "none");
+            !$('link[rel~="preload" i][as="image" i]').length;
+        images.each((index, element) => {
+            const image = $(element);
+            const src = image.attr("src");
+            if (src) {
+                const sizes = views
+                    .map((view) => view.images[index]!.width)
+                    .filter((width) => width > 0);
+                widths.set(src, [...(widths.get(src) ?? []), ...sizes]);
+            }
+            if (image.is("[loading], [fetchpriority], [data-src], [data-srcset]")) return;
+            if (views.some((view) => view.hero === index && view.images[index]?.area)) {
+                if (canPrioritize && !priority) {
+                    image.attr("fetchpriority", "high");
+                    priority++;
                 }
-                item.attr("loading", "lazy");
-                embeds++;
-            });
-        }
-        const matches = views.every(
-            (view) =>
-                view.images.length === images.length &&
-                view.images.every(
-                    (image, i) =>
-                        image.src === (images.eq(i).attr("src") ?? null) &&
-                        image.srcset === (images.eq(i).attr("srcset") ?? null),
-                ),
-        );
-        let priority = 0;
-        let lazy = 0;
-        let low = 0;
-        if (matches) {
-            const canPrioritize =
-                !images.is('[fetchpriority="high" i]') &&
-                !$('link[rel~="preload" i][as="image" i]').length;
-            images.each((index, element) => {
-                const image = $(element);
-                const src = image.attr("src");
-                if (src) {
-                    const sizes = views
-                        .map((view) => view.images[index]!.width)
-                        .filter((width) => width > 0);
-                    widths.set(src, [...(widths.get(src) ?? []), ...sizes]);
-                }
-                if (image.is("[loading], [fetchpriority], [data-src], [data-srcset]")) return;
-                if (views.some((view) => view.hero === index && view.images[index]?.area)) {
-                    if (canPrioritize && !priority) {
-                        image.attr("fetchpriority", "high");
-                        priority++;
-                    }
-                } else if (views.every((view) => view.images[index]?.below)) {
-                    image.attr("loading", "lazy");
-                    lazy++;
-                } else if (
-                    views.every((view) => view.images[index]?.hidden && view.hero !== index)
-                ) {
-                    // Fetched but not displayed, e.g. a closed menu or a display:none slide.
-                    image.attr("fetchpriority", "low");
-                    low++;
-                }
-            });
-        }
-        console.log(
-            `LCP mobile/desktop: ${mobile.lcp}/${desktop.lcp}; images: ${priority} prioritized, ${lazy} deferred, ${low} deprioritized; embeds: ${embeds} deferred`,
-        );
-        if (coverage) onCSS?.(coverage);
-        return widths;
-    } finally {
-        await browser.close();
+            } else if (views.every((view) => view.images[index]?.below)) {
+                image.attr("loading", "lazy");
+                lazy++;
+            } else if (views.every((view) => view.images[index]?.hidden && view.hero !== index)) {
+                // Fetched but not displayed, e.g. a closed menu or a display:none slide.
+                image.attr("fetchpriority", "low");
+                low++;
+            }
+        });
     }
+    console.log(
+        `LCP mobile/desktop: ${mobile.lcp}/${desktop.lcp}; images: ${priority} prioritized, ${lazy} deferred, ${low} deprioritized; embeds: ${embeds} deferred`,
+    );
+    onCSS?.(new Map(coverage.map(([path, ranges]) => [target.origin + path, ranges])));
+    return widths;
 }

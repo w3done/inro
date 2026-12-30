@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import sharp from "sharp";
 import { optimize } from "svgo";
 
-import { imageEncoder } from "./image-cache.js";
+import { cachedImage, imageEncoder } from "./image-cache.js";
 
 import type { CheerioAPI } from "cheerio";
 
@@ -13,11 +14,14 @@ interface Dimensions {
     responsive: boolean;
 }
 
-export async function optimizeAsset(path: string): Promise<Buffer> {
-    return (await readAsset(path)).bytes;
+export async function optimizeAsset(path: string, cacheDir?: string): Promise<Buffer> {
+    return (await readAsset(path, cacheDir)).bytes;
 }
 
-async function readAsset(path: string): Promise<{ bytes: Buffer; dimensions?: Dimensions }> {
+async function readAsset(
+    path: string,
+    cacheDir?: string,
+): Promise<{ bytes: Buffer; dimensions?: Dimensions }> {
     const original = await readFile(path);
     if (/\.svg$/i.test(path)) {
         // External consumers may address arbitrary IDs, including elements in <defs>.
@@ -42,8 +46,22 @@ async function readAsset(path: string): Promise<{ bytes: Buffer; dimensions?: Di
     const responsive = !animated && (info.format === "jpeg" || info.format === "png");
     const dimensions = { ...info.autoOrient, responsive };
     if (!responsive) return { bytes: original, dimensions };
-    const optimized = await image.autoOrient().toBuffer();
-    return { bytes: optimized.length < original.length ? optimized : original, dimensions };
+    const encode = async () => {
+        const bytes = await image.autoOrient().toBuffer();
+        // An empty entry records that the original already won, without duplicating it.
+        return bytes.length < original.length ? bytes : Buffer.alloc(0);
+    };
+    const optimized = cacheDir
+        ? await cachedImage(
+              join(cacheDir, "originals"),
+              createHash("sha256")
+                  .update(JSON.stringify(sharp.versions))
+                  .update(original)
+                  .digest("hex"),
+              encode,
+          )
+        : await encode();
+    return { bytes: optimized.length ? optimized : original, dimensions };
 }
 
 export interface ImageOptions {
@@ -57,7 +75,7 @@ export async function modernFormats(
     emit: (name: string, bytes: Buffer) => Promise<string>,
     { cacheDir, stats }: ImageOptions = {},
 ): Promise<{ type: string; urls: Partial<Record<"avif" | "webp", string>> } | undefined> {
-    const { bytes, dimensions } = await readAsset(file);
+    const { bytes, dimensions } = await readAsset(file, cacheDir);
     if (!dimensions?.responsive) return;
     const encode = imageEncoder(await readFile(file), cacheDir, stats);
     const stem = basename(file, extname(file));
@@ -171,7 +189,7 @@ export async function optimizeImages(
             checkInside(root, await realpath(file));
             const { bytes, dimensions } = dev
                 ? { bytes: await readFile(file), dimensions: undefined }
-                : await readAsset(file);
+                : await readAsset(file, cacheDir);
             asset = { url: await emit(basename(file), bytes), dimensions };
             emitted.set(file, asset);
         }

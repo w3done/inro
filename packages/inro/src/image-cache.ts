@@ -15,7 +15,14 @@ function checksum(key: string, bytes: Buffer) {
     return createHash("sha256").update(key).update(bytes).digest();
 }
 
-async function store(dir: string, key: string, bytes: Buffer) {
+export async function readCache(dir: string, key: string): Promise<Buffer | undefined> {
+    const entry = await readFile(join(dir, key)).catch(() => undefined);
+    if (!entry || entry.length < 32) return;
+    const bytes = entry.subarray(32);
+    if (entry.subarray(0, 32).equals(checksum(key, bytes))) return bytes;
+}
+
+export async function writeCache(dir: string, key: string, bytes: Buffer): Promise<void> {
     const temporary = join(dir, `${key}.${randomUUID()}.tmp`);
     try {
         await mkdir(dir, { recursive: true });
@@ -46,17 +53,14 @@ export async function cachedImage(
     encode: () => Promise<Buffer>,
     stats?: CacheStats,
 ): Promise<Buffer> {
-    const entry = await readFile(join(dir, key)).catch(() => undefined);
-    if (entry && entry.length > 32) {
-        const bytes = entry.subarray(32);
-        if (entry.subarray(0, 32).equals(checksum(key, bytes))) {
-            if (stats) stats.hits++;
-            return bytes;
-        }
+    const entry = await readCache(dir, key);
+    if (entry) {
+        if (stats) stats.hits++;
+        return entry;
     }
 
     if (stats) stats.misses++;
     const bytes = await encode();
-    await store(dir, key, bytes);
+    await writeCache(dir, key, bytes);
     return bytes;
 }

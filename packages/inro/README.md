@@ -291,7 +291,7 @@ Use `npx inro` for the interactive picker, or specify a command in scripts and C
 | `--sitemap <url>`              | Off      | Write `sitemap.xml` using the public base URL, including any deployment subpath.                                                                         |
 | `--headers`                    | Off      | Write a `_headers` file that caches `assets/*` for a year on Netlify or Cloudflare Pages, appending `public/_headers` if present. Assumes a root deploy. |
 | `--markdown`                   | Off      | Write sibling Markdown (`.md`) files for built pages from semantic HTML (and add `/*.md` `Content-Type` when combined with `--headers`).                 |
-| `--no-cache`                   | Cache on | Bypass reads and writes to responsive image and social card caches without deleting existing entries.                                                    |
+| `--no-cache`                   | Cache on | Bypass reads and writes to image, social card and layout caches without deleting existing entries.                                                       |
 | `--compress` / `--no-compress` | On       | Write or omit `.br` and `.gz` copies of text files. Original files remain available.                                                                     |
 
 Run `npx inro build --sitemap https://example.com/docs/` or call `build({ sitemap: "https://example.com/docs/" })` to generate `dist/sitemap.xml`. The base must be an HTTP(S) URL without credentials, query or fragment. This option only sets the sitemap base. It does not rewrite root-relative links.
@@ -360,7 +360,11 @@ Install a known browser with `npx playwright install chromium --only-shell`; on 
 
 **Pages and origins.** Linked pages get speculation rules that prefetch them on hover. Up to three `preconnect` hints open connections to render-blocking third-party origins. Neither needs a browser.
 
-**Repeat builds.** The summary separates reused and newly encoded image variants. The cache in `.cache/inro/` depends on image bytes, encoder versions and settings. It's disposable, not part of the deployed site. The reported HTML size is not the whole page's network transfer.
+**Repeat builds.** Inrō renders every linked page to pick up changes in templates, data and navigation. It reuses optimized JPEG and PNG originals, responsive variants and social cards from `.cache/inro/`. Image keys include the input bytes, encoder versions and settings.
+
+Inrō also reuses Chromium measurements and CSS coverage when the page path, rendered HTML and local stylesheets, fonts and images requested during measurement still match. The key includes the platform, architecture and Playwright version. A failed browser launch never populates this cache. Use `--no-cache` to remeasure after changing system fonts or a system browser.
+
+In CI, restore `.cache/inro/` before the build and save it after a successful run. Deploy only the fresh `dist/`. The summary reports image variant and page layout hits separately. The HTML size excludes linked assets.
 
 **Failures.** A compilation error leaves the previous `dist/` in place, so a broken edit never replaces a working site.
 

@@ -10,6 +10,7 @@ import { analyze } from "./browser.js";
 import { critical } from "./critical.js";
 import { optimizeImages } from "./images.js";
 import { transformInline } from "./inline.js";
+import { LayoutCache } from "./layout-cache.js";
 import { writeMarkdown } from "./markdown.js";
 import { injectRegistration, writeWorker } from "./offline.js";
 import { pages } from "./pages.js";
@@ -99,6 +100,7 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         else await mkdir(out);
         const stats = { hits: 0, misses: 0 };
         const cacheDir = options.cache !== false ? join(root, ".cache", "inro") : undefined;
+        const layouts = cacheDir ? new LayoutCache(join(cacheDir, "layouts"), out) : undefined;
         const fallbacks = new Map<string, string>();
         const modules = new ModuleEntries(targets);
         const warned = new Set<string>();
@@ -154,11 +156,16 @@ export async function build(options: BuildOptions = {}): Promise<string> {
                         page.split("/").map(encodeURIComponent).join("/"),
                         server.url,
                     ).href;
-                    widths = await analyze($, url, (coverage) => {
-                        if (sheets.length !== 1) return;
-                        const sheet = sheets[0]!;
-                        critical($, sheet, coverage.get(new URL(sheet.href, url).href) ?? []);
-                    });
+                    widths = await analyze(
+                        $,
+                        url,
+                        (coverage) => {
+                            if (sheets.length !== 1) return;
+                            const sheet = sheets[0]!;
+                            critical($, sheet, coverage.get(new URL(sheet.href, url).href) ?? []);
+                        },
+                        layouts,
+                    );
                 } finally {
                     await server.close();
                 }
@@ -212,6 +219,8 @@ export async function build(options: BuildOptions = {}): Promise<string> {
         const compressed = br === undefined ? "" : ` (${size(br)} Brotli)`;
         if (stats.hits + stats.misses)
             console.log(`Image variants: ${stats.hits} cached, ${stats.misses} encoded`);
+        if (layouts && layouts.hits + layouts.misses)
+            console.log(`Page layouts: ${layouts.hits} cached, ${layouts.misses} measured`);
         console.log(
             `Built dist/index.html${count > 1 ? ` and ${count - 1} linked ${count === 2 ? "page" : "pages"}` : ""} in ${elapsed} ms · ${count > 1 ? "home: " : ""}${size(homeSize)}${compressed}`,
         );

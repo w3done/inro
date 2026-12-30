@@ -62,7 +62,7 @@ Run these via the local binary, e.g. `npx --no-install inro build --offline`. Wi
 | Edit | `inro dev` watches and reloads. Read the actual URL (normally port 3001). It skips responsive encoding, browser measurements, compression and offline injection. |
 | Produce output | Stop the watcher first. `inro build` writes `dist/index.html` and any assets. Don't edit generated files. |
 | Skip Chromium | `build --fast` still bundles, optimizes images and compresses. For browser measurements, install `npx playwright install chromium --only-shell` if approved (add `--with-deps` on a bare Linux CI host), then rebuild normally. A `Chromium unavailable (<reason>)` warning names the launch failure. |
-| Investigate cache | `build --no-cache` bypasses responsive image cache reads and writes. It doesn't clear `.cache/inro/` or a task runner's cache. |
+| Investigate cache | `build --no-cache` bypasses optimized originals, responsive variants, social cards and layout measurements without clearing `.cache/inro/` or a task runner's cache. |
 | Choose compression | `build --compress` is the default. Use `build --no-compress` if the host handles it. `.br` and `.gz` need HTTP negotiation. |
 | Enable offline | `build --offline` adds `service.js`. Check HTTPS or localhost, worker scope, existing registrations and public files first. Removing the flag won't retire an installed worker. |
 | Reduce fonts | `build --subset-fonts` requires `pyftsubset` from `fonttools[woff]` on PATH. Only use if modification is licensed and static HTML/CSS covers the required glyphs. Avoid for unknown dynamic text. |
@@ -78,6 +78,7 @@ For a sitemap, pass `build --sitemap https://example.com/` or `build({ sitemap: 
 
 ## Verify before handing off
 
+- For incremental CI builds persist `.cache/inro/` across runs with compatible dependencies. Always build the full site. Check image and layout hit counts, then verify changed pages and navigation. Force a fresh cache after changing system fonts or a system browser.
 - Build from the correct working directory. Check file references and HTTP responses in preview, not just the presence of HTML. Test narrow and wide layouts, interactive states and console errors. Browser measurements during compilation do not run the site's scripts.
 - For offline output, load online, wait for the worker to activate, reload under its control, then test a normal offline reload with images. If Save-Data is active, use `?offline` on the online visit.
 - Distinguish total output size from actual transfer. Check selected images and `Content-Encoding` in the network panel. Don't infer Lighthouse scores from `analyze` alone.

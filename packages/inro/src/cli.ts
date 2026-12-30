@@ -36,7 +36,7 @@ for (const action of actions) {
                 "--sitemap <url>",
                 "Write sitemap.xml under the public base URL, honoring extensionless canonicals with --flat",
             )
-            .option("--no-cache", "Bypass responsive image and social card caches")
+            .option("--no-cache", "Bypass image, social card and layout caches")
             .option(
                 "--fast",
                 "Skip browser analysis (uncached social cards still require Chromium)",
